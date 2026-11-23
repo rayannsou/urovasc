@@ -1272,7 +1272,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
           </details>
         </div>
         <div id="impSlotR"></div>
-        <p class="hint" style="text-align:center;opacity:.7">Version du 19/11/2026 · 22h24</p>
+        <p class="hint" style="text-align:center;opacity:.7">Version du 23/11/2026 · 09h37</p>
         <div class="card" id="exportCard">
           <details class="cardfold" id="fExp"><summary>Exporter</summary>
           <details class="info"><summary>ⓘ Infos</summary><p class="hint">Choisissez un mois et un format, puis le fichier à télécharger.</p></details>
@@ -1875,7 +1875,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'e3d686a88c';
+  const BUILD = '996f841bbe';
   let updShown = false;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -5283,15 +5283,16 @@ const PROTO = [
   let subs = {aj:false, notes:false, sw:false}, jumped = false, astMeta = null, astAdding = false, astTried = false;
   let annon = {}, annu = null; let notesBy = {}, seedState = null, trameLoaded = false, seeding = false, gDay = -1, overrides = {}, ed = {poste:'', date:'', part:'M'}; const oChains = {};
 
+  const dropNull = o=>{ const r = {}; Object.keys(o).forEach(k=>{ if (o[k] !== null && o[k] !== undefined && o[k] !== false) r[k] = o[k]; }); return r; };
   function normalizeTrame(v){
     if (!v || typeof v !== 'object') return null;
     return {
       postes: Array.isArray(v.postes) ? v.postes.filter(p=>p && typeof p.id === 'string' && typeof p.label === 'string') : [],
-      cases: v.cases && typeof v.cases === 'object' ? v.cases : {},
-      off: v.off && typeof v.off === 'object' ? v.off : {},
+      cases: (()=>{ const o = {}, c = v.cases && typeof v.cases === 'object' ? v.cases : {}; Object.keys(c).forEach(k=>{ if (c[k] && typeof c[k] === 'object') o[k] = Object.assign({who: []}, c[k], {who: Array.isArray(c[k].who) ? c[k].who : []}); }); return o; })(),
+      off: v.off && typeof v.off === 'object' ? dropNull(v.off) : {},
       regles: Array.isArray(v.regles) ? v.regles.filter(Boolean) : [],
-      casesInt: v.casesInt && typeof v.casesInt === 'object' ? v.casesInt : {},
-      sem: v.sem && typeof v.sem === 'object' ? v.sem : {},
+      casesInt: v.casesInt && typeof v.casesInt === 'object' ? dropNull(v.casesInt) : {},
+      sem: v.sem && typeof v.sem === 'object' ? dropNull(v.sem) : {},
       intSet: v.intSet === true,
       offMin: typeof v.offMin === 'number' ? v.offMin : null,
       rcpOff: v.rcpOff === true,
@@ -7331,8 +7332,19 @@ const PROTO = [
     if (!db || !canWrite || !trame) { notify('Lecture seule : modification impossible.', true); return false; }
     if (!isRim()) { notify(NOADM_MSG, true); return false; }
     if (!noCode && !(await ensureCode('modifier les postes du service'))) return false;
-    const t = JSON.parse(JSON.stringify(trame)); mut(t);
-    try { await db.doc('trame/semaine').set(t); return true; } catch(err) { handleErr(err); return false; }
+    const base = JSON.parse(JSON.stringify(trame)), t = JSON.parse(JSON.stringify(trame)); mut(t);
+    /* on n'écrit que ce qui a changé (et non toute la trame) : un appareil resté sur une ancienne version ne peut plus effacer les cases cochées par un autre */
+    const patch = {}, same = (a, b)=>JSON.stringify(a) === JSON.stringify(b), isObj = x=>x && typeof x === 'object' && !Array.isArray(x);
+    Object.keys(t).forEach(K=>{
+      if (same(t[K], base[K])) return;
+      if (!['cases', 'casesInt', 'off', 'sem'].includes(K) || !isObj(t[K]) || !isObj(base[K])) { patch[K] = t[K]; return; }
+      const p = {}, o = base[K], n = t[K];
+      Object.keys(n).forEach(k=>{ if (same(n[k], o[k])) return; if (isObj(n[k]) && isObj(o[k])) { const q = Object.assign({}, n[k]); Object.keys(o[k]).forEach(f=>{ if (!(f in n[k])) q[f] = null; }); p[k] = q; } else p[k] = n[k]; });
+      Object.keys(o).forEach(k=>{ if (!(k in n)) p[k] = null; });
+      patch[K] = p;
+    });
+    if (!Object.keys(patch).length) return true;
+    try { await db.doc('trame/semaine').update(patch); return true; } catch(err) { handleErr(err); return false; }
   }
 
   /* trame sans personne : vacations qui existent chaque semaine (cases vides) */
