@@ -1272,7 +1272,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
           </details>
         </div>
         <div id="impSlotR"></div>
-        <p class="hint" style="text-align:center;opacity:.7">Version du 23/11/2026 · 09h42</p>
+        <p class="hint" style="text-align:center;opacity:.7">Version du 27/11/2026 · 18h04</p>
         <div class="card" id="exportCard">
           <details class="cardfold" id="fExp"><summary>Exporter</summary>
           <details class="info"><summary>ⓘ Infos</summary><p class="hint">Choisissez un mois et un format, puis le fichier à télécharger.</p></details>
@@ -1875,7 +1875,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = '6008d5de79';
+  const BUILD = 'f3cd4f6d52';
   let updShown = false;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -5562,7 +5562,7 @@ const PROTO = [
       const mcell = (d, dt)=>{
         const k = key(dt), inf = dayInfo(d, k), dow = (dt.getDay()+6)%7, we = dow > 4 ? ' mwe' : '', ck = adm && !inf.auto && inf.kind !== 'G' ? ' data-celset="'+esc(d.id)+'|'+k+'" role="button" tabindex="0"' : '';
         if (inf.ferie) return '<td class="sf'+we+'" title="Jour férié"></td>';
-        const one = (pt)=>inf[pt] === 'I' || inf.kind === 'R' ? absCause(d, k, pt) : '';
+        const one = (pt)=>{ const c = inf[pt] === 'I' || inf.kind === 'R' ? absCause(d, k, pt) : ''; return c === 'Off' ? '' : c; };   /* calendrier du mois : les « Off » simples ne sont pas affichés */
         const cM = inf.kind === 'R' ? 'Repos de garde' : one('M'), cA = inf.kind === 'R' ? 'Repos de garde' : one('AM');
         if (cM || cA) {
           const c = cM || cA, cd = ABS_CODE[c] || ['I','i'];
@@ -5580,7 +5580,7 @@ const PROTO = [
         const body = list.map(d=>'<tr><th class="nm">'+esc(dLabel(d.id))+'</th>'+days.map(dt=>mcell(d, dt)).join('')+'</tr>').join('');
         return '<div class="sgrp"><table class="mois"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
       };
-      box.innerHTML = scopeBar + '<div class="sleg mleg">'+ABS_CATS.filter(c=>c !== 'Indisponible').map(c=>'<span class="mz cz-'+ABS_CODE[c][1]+'"><b>'+ABS_CODE[c][0]+'</b> '+esc(c)+'</span>').join('')+'<span class="mz cz-g"><b>G</b> garde</span><span class="mz cz-a"><b>A</b> astreinte</span></div>'
+      box.innerHTML = scopeBar + '<div class="sleg mleg">'+ABS_CATS.filter(c=>c !== 'Indisponible' && c !== 'Off').map(c=>'<span class="mz cz-'+ABS_CODE[c][1]+'"><b>'+ABS_CODE[c][0]+'</b> '+esc(c)+'</span>').join('')+'<span class="mz cz-g"><b>G</b> garde</span><span class="mz cz-a"><b>A</b> astreinte</span></div>'
         + (adm ? '<p class="hint" style="margin:0 0 8px">Administrateur : touchez une case pour poser, changer ou retirer une indisponibilité et son motif.</p>' : '')
         + mgrp('🩺 Seniors', sen) + mgrp('🎓 Internes', int) + (docs.length ? '' : '<p class="empty">Aucun médecin.</p>');
       return;
