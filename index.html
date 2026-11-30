@@ -953,7 +953,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
                 </select>
               </div>
               <div class="f"><label for="pCause">Motif</label>
-                <select id="pCause"><option>Off</option><option>Congés annuels</option><option>Formation</option><option>Récupération</option><option>Absent(e)</option></select>
+                <select id="pCause"><option value="">— Choisir le motif —</option><option>Off</option><option>Congés annuels</option><option>Formation</option><option>Récupération</option><option>Absent(e)</option></select>
               </div>
               <label class="check"><input type="checkbox" id="pWe" checked>Inclure le samedi</label>
               <button type="submit" class="primary">Appliquer à ma fiche</button>
@@ -1272,7 +1272,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
           </details>
         </div>
         <div id="impSlotR"></div>
-        <p class="hint" style="text-align:center;opacity:.7">Version du 27/11/2026 · 18h04</p>
+        <p class="hint" style="text-align:center;opacity:.7">Version du 30/11/2026 · 10h16</p>
         <div class="card" id="exportCard">
           <details class="cardfold" id="fExp"><summary>Exporter</summary>
           <details class="info"><summary>ⓘ Infos</summary><p class="hint">Choisissez un mois et un format, puis le fichier à télécharger.</p></details>
@@ -1875,7 +1875,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'f3cd4f6d52';
+  const BUILD = 'e3dd7d77c2';
   let updShown = false;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -5075,9 +5075,22 @@ const PROTO = [
       return;
     }
     if (hasDem) { if (butLocked(me, k)) { butAsk([butBk(butKindNow(), k.slice(0,7))]); return renderMe(); } try { await db.doc('medecins/'+me).update({dem: {[k]: null}}); } catch(err) { handleErr(err); } if (!v) return notify('Enregistré.'); }
+    let cz = '';
+    if (v === 'J' || v === 'M' || v === 'AM') { cz = await askCause(k); if (!cz) { notify('Indisponibilité non enregistrée : le motif est obligatoire.', true); return renderMe(); } }
     const ok = await setDays(me, {[k]: v || null});
+    if (ok && cz) { const ab = {}; (v === 'J' ? ['M','AM'] : [v]).forEach(pt=>{ ab[k+'_'+pt] = cz; }); try { await db.doc('medecins/'+me).update({abs: ab}); } catch(err) { handleErr(err); } }
     if (ok) { notify(v === 'G' ? 'Garde enregistrée, repos posé le lendemain.' : 'Enregistré.'); if (v) autoConf(k); } else renderMe();
   });
+  /* motif obligatoire quand on se met indisponible : les administrateurs le voient dans « Planning des indispos » */
+  function askCause(k){
+    return new Promise(res=>{
+      const w = document.createElement('div'); w.className = 'codeov'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+      w.innerHTML = '<div class="codebox annf"><p><b>Motif de l’indisponibilité</b></p><p class="hint">Obligatoire : les administrateurs le voient (congés, formation, off…) · '+esc(fmtShort.format(parse(k)))+'</p><div style="display:flex;flex-wrap:wrap;gap:8px">'+ABS_PICK.map(c=>'<button type="button" class="catbtn" data-cz="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div><div class="asb" style="margin-top:12px"><button type="button" data-czno>Annuler</button></div></div>';
+      document.body.appendChild(w);
+      const done = v=>{ w.remove(); res(v); };
+      w.addEventListener('click', e=>{ const b = e.target.closest('[data-cz]'); if (b) return done(b.dataset.cz); if (e.target === w || e.target.closest('[data-czno]')) done(''); });
+    });
+  }
 
   $('#myDays').addEventListener('change', async e=>{
     const inp = e.target.closest('input[data-demk]'); if (!inp || !doctors[me] || !db) return;
@@ -5129,6 +5142,7 @@ const PROTO = [
       count++;
     }
     if (!count) return notify('Aucun jour à modifier sur cette période.', true);
+    if ((type === 'J' || type === 'M' || type === 'AM') && $('#pCause') && !$('#pCause').value) { $('#pCause').focus(); return notify('Indiquez le motif de l’indisponibilité : les administrateurs le voient.', true); }
     const ok = await setDays(me, patch);
     if (ok && (type === 'J' || type === 'M' || type === 'AM')) { const ab = {}, cz = $('#pCause') ? $('#pCause').value : 'Off'; Object.keys(patch).forEach(k=>{ if (patch[k]) (patch[k] === 'J' ? ['M','AM'] : [patch[k]]).forEach(pt=>{ ab[k+'_'+pt] = cz; }); }); try { await db.doc('medecins/'+me).update({abs: ab}); } catch(err) { handleErr(err); } }
     if (ok) notify(count+' jour'+(count>1?'s':'')+' mis à jour'+(kept?' · '+kept+' garde'+(kept>1?'s':'')+' conservée'+(kept>1?'s':''):'')+'.');
