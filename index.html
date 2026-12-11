@@ -1989,14 +1989,22 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
     const nb = $('#butN'); if (nb) { nb.textContent = reqs.length || ''; nb.hidden = !reqs.length; }
     { const sb = $('#setBadge'); if (sb) { sb.textContent = reqs.length; sb.hidden = !reqs.length; sb.setAttribute('aria-label', reqs.length+' demande'+(reqs.length > 1 ? 's' : '')+' de modification'); } }
   }
-  function setDays(id, patch){
+  function setDays(id, patch, opts){
+    /* motif d'absence : effacé avec la demi-journée libérée (sinon un ancien « Congés annuels » réapparaît plus tard) */
+    const absP = {};
+    Object.keys(patch).forEach(k=>{ if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return; const v = patch[k];
+      if (v === null || v === undefined) { absP[k+'_M'] = null; absP[k+'_AM'] = null; }
+      else if (v === 'M') absP[k+'_AM'] = null;
+      else if (v === 'AM') absP[k+'_M'] = null;
+      else if (v === 'J' && opts && opts.resetAbs) { absP[k+'_M'] = null; absP[k+'_AM'] = null; } });
+    const hasAbs = Object.keys(absP).length > 0;
     if (id === me) { const bad = Object.keys(patch).filter(k=>butLocked(id, k)); if (bad.length) { butAsk(bad.map(k=>butBk(butKindNow(), k.slice(0,7)))); return Promise.resolve(false); } }
     if (!db) { notify("Le planning partagé n'est pas disponible dans cette vue.", true); return Promise.resolve(false); }
     if (!canWrite) { notify("Lecture seule : vous ne pouvez pas modifier le planning.", true); return Promise.resolve(false); }
     const prev = chains[id] || Promise.resolve();
     const run = prev.then(()=>{
       const ref = db.doc('medecins/'+id);
-      return doctors[id] ? ref.update({days: patch}) : ref.set({label:id, order:999, days: patch});
+      return doctors[id] ? ref.update(hasAbs ? {days: patch, abs: absP} : {days: patch}) : ref.set({label:id, order:999, days: patch});
     });
     chains[id] = run.catch(()=>{});
     return run.then(()=>true).catch(e=>{ handleErr(e); return false; });
@@ -3194,7 +3202,7 @@ const PROTO = [
     let v = vacWho(p.id, k, part); const inter = plGrp === 'interne', R = INT_RULES;
     if (v && !useTr && trEmpty(p.id, k, dow, part)) v = null;
     /* « pourvue » = quelqu’un a réellement été posté (ajustement enregistré) ; les noms issus de la trame seule ne comptent pas */
-    if (v && !(overrides[k] && overrides[k][p.id+'_'+part])) v = Object.assign({}, v, {who: [], texte: ''});
+    if (v && !(overrides[k] && overrides[k][p.id+'_'+part])) v = Object.assign({}, v, {who: [], texte: /^ferm/i.test(v.texte || '') ? v.texte : ''});
     const mine = v ? v.who.filter(inGrp).length : 0;
     if (inter) {
       if (useTr && trInt(p.id, dow, part, k)) return {ok: !!mine};
@@ -3486,7 +3494,7 @@ const PROTO = [
         + [['echo','Échographie'],['scanner-urg','Scanner des urgences']].filter(x=>trame.postes.some(p=>p.id === x[0])).map(x=>{ const c = nd(x[0]);
           return '<div class="intqr"><span>'+x[1]+'</span><div class="astpair">'+[1,2,3,4].map(k=>'<button type="button" class="astbtn" data-intcnt="'+x[0]+'|'+k+'" aria-pressed="'+(c === k)+'">'+k+' interne'+(k > 1 ? 's' : '')+'</button>').join('')+'</div>'
           + '<div class="astpair" style="margin-top:6px"><button type="button" class="astbtn" data-intplus="'+x[0]+'" aria-pressed="'+!!intPlus[x[0]]+'">'+(intPlus[x[0]] ? '✓ ' : '')+c+' internes ou plus (renfort si des internes sont libres)</button></div>'
-          + (c >= 2 ? '<div class="astpair" style="margin-top:6px"><button type="button" class="astbtn" data-intauto=""'+x[0]+'|1" aria-pressed="'+!!intOnlyAuto[x[0]]+'">Que des autonomes</button><button type="button" class="astbtn" data-intauto="'+x[0]+'|0" aria-pressed="'+(!intOnlyAuto[x[0]] && !intNon[x[0]])+'">1 autonome + autres</button>'+'<button type="button" class="astbtn" data-intauto="'+x[0]+'|2" aria-pressed="'+!!intNon[x[0]]+'">Non autonomes possibles (aucun autonome exigé)</button>'+'</div>' : '<p class="hint" style="margin:6px 0 0">1 seul interne : autonome ou non, selon les disponibilités.</p>')+'</div>'; }).join('')+'</div>' + next;
+          + (c >= 2 ? '<div class="astpair" style="margin-top:6px"><button type="button" class="astbtn" data-intauto="'+x[0]+'|1" aria-pressed="'+!!intOnlyAuto[x[0]]+'">Que des autonomes</button><button type="button" class="astbtn" data-intauto="'+x[0]+'|0" aria-pressed="'+(!intOnlyAuto[x[0]] && !intNon[x[0]])+'">1 autonome + autres</button>'+'<button type="button" class="astbtn" data-intauto="'+x[0]+'|2" aria-pressed="'+!!intNon[x[0]]+'">Non autonomes possibles (aucun autonome exigé)</button>'+'</div>' : '<p class="hint" style="margin:6px 0 0">1 seul interne : autonome ou non, selon les disponibilités.</p>')+'</div>'; }).join('')+'</div>' + next;
     }
     else if (s === 'prio') body = '<div class="intq"><p class="aststat"><b>Quelles vacations remplir en priorité&nbsp;?</b></p><p class="hint">Les internes sont répartis d’abord sur les vacations du haut de la liste (ex. l’échographie avant le bloc). Le bloc ne prend alors que les internes qui restent. 🔒 <b>Priorité absolue</b> : la vacation est pourvue avant tout le reste, quitte à reprendre un interne en off ou en trop ailleurs. L’ordre se règle aussi par défaut dans Réglages → Trame.</p>'+prioHtml(prioList(), 'data-prio', absList())+'</div>' + next;
     else if (s === 'custom') body = '<div class="intq"><div class="offline"><b>🏝 Off minimum par interne</b><div class="astpair offstep"><button type="button" class="astbtn" data-offmin="-1" aria-label="Moins"'+(offMin() <= 0 ? ' disabled' : '')+'>−</button><b class="offv">'+offMin()+' off</b><button type="button" class="astbtn" data-offmin="1" aria-label="Plus"'+(offMin() >= 6 ? ' disabled' : '')+'>＋</button></div></div><details class="info"><summary>ⓘ Infos</summary><p class="hint">Demi-journées sans vacation garanties à chacun cette semaine (une indispo ou un repos de garde compte comme un off). Effectifs : par défaut 2 internes à l’écho et au scanner des urgences, 1 sur chaque autre vacation de la trame ; personnalisez poste par poste avec « Personnalisé », ou générez directement.</p></details></div>' + intCustomBtn(true) + (intCustom ? intNeedUI() : '') + gen;
@@ -3714,8 +3722,10 @@ const PROTO = [
     let done = 0, holes = 0, ous = 0; const writes = [], holeL = [], by = {};
     for (let i = 0; i < 5; i++) {
       const k = key(addDays(plStart, i)); if (isFerie(k)) continue;
+      const jTaken = new Set();   /* postes à la journée : pris le matin = pris l'après-midi */
       for (const part of PARTS) {
-        const taken = new Set();
+        const taken = new Set(part === 'AM' ? jTaken : []);
+        const unav = (id, p) => p.journee ? PARTS.some(pt=>reasonFor(id, k, pt)) : reasonFor(id, k, part);
         const slots = [];
         posts.forEach(p=>{ if (!okDay(p, i)) return; if (p.journee && part !== 'M') return;
           let v = vacWho(p.id, k, part);
@@ -3732,10 +3742,10 @@ const PROTO = [
           if (!v && useTr && !wkEff(p.id, i, part) && !(overrides[k] && overrides[k][p.id+'_'+part])) return;   /* vacation fermée dans la trame (décochée) : rien à pourvoir, même si elle a été tenue par le passé */
           if (!v) { const oh = overrides && Object.keys(overrides).some(d=>{ const o = overrides[d][p.id+'_'+part]; return o && o.w && o.w.some(inGrp); }); if (!oh && !(Number(p.min) > 0)) return; v = {who: [], stars: [], ou: false, texte: '', edited: false, open: false, synth: true}; }   /* vacation vide mais déjà tenue par le passé : à pourvoir */
           if (v.texte && /^ferm/i.test(v.texte) && !v.who.length) return;
-          if (v.open || v.edited && !v.ou) { v.who.forEach(id=>taken.add(id)); if (v.who.length) { const r0 = by[p.label] = by[p.label] || {n: 0, ok: 0}; r0.n++; r0.ok++; } return; }
+          if (v.open || v.edited && !v.ou) { v.who.forEach(id=>{ taken.add(id); if (p.journee) jTaken.add(id); }); if (v.who.length) { const r0 = by[p.label] = by[p.label] || {n: 0, ok: 0}; r0.n++; r0.ok++; } return; }
           slots.push({p, rr, v: Object.assign({}, v, {who: v.who.filter(inGrp)})}); });
         /* 1) postes fixes de la trame, retenus s'ils sont disponibles */
-        slots.forEach(sl=>{ if (!sl.v.ou) sl.v.who.forEach(id=>{ if (!reasonFor(id, k, part)) taken.add(id); }); });
+        slots.forEach(sl=>{ if (!sl.v.ou) sl.v.who.forEach(id=>{ if (!unav(id, sl.p)) taken.add(id); }); });
         for (const sl of slots) {
           const p = sl.p, v = sl.v, ov = overrides[k] && overrides[k][p.id+'_'+part];
           const rec = by[p.label] = by[p.label] || {n: 0, ok: 0};
@@ -3744,19 +3754,19 @@ const PROTO = [
           if (v.ou && !v.who.length) { rec.n++; continue; }
           let need = v.ou ? 1 : v.synth ? Math.max(1, mn) : Math.max(v.who.length, mn); if (!need) continue;
           rec.n++;
-          let keep = v.ou ? [] : v.who.filter(id=>!reasonFor(id, k, part));
+          let keep = v.ou ? [] : v.who.filter(id=>!unav(id, p));
           if (v.ou) { ous++; }
           const accS = sl.rr ? sl.rr.acc : new Set(), accAlone = a2 => accS.size && a2.length && a2.every(id=>accS.has(id));
           if (accAlone(keep)) need = Math.max(need, keep.length + 1);   /* jamais seul : il faut un autre senior */
           if (cx && !v.ou && !v.synth && keep.length && !accAlone(keep) && !(sl.rr && sl.rr.repl.length)) need = keep.length;   /* seniors : sans règle « qui remplace qui », on ne complète pas au hasard (équité) : le titulaire disponible reste seul(e) */
-          if (!v.ou && !v.synth && keep.length === v.who.length && keep.length >= need) { rec.ok++; for (const pt of slotParts(p.id, part)) writes.push({k, kk: p.id+'_'+pt, val: {w: keep.slice(), t: 0, a: 1}, poste: p.id, part: pt, before: v.who.slice(), after: keep.slice(), ou: false, ph: false, same: true}); continue; }   /* la trame convient : posée telle quelle dans le planning (sans étape de validation) */
+          if (!v.ou && !v.synth && keep.length === v.who.length && keep.length >= need) { rec.ok++; if (p.journee) keep.forEach(id=>jTaken.add(id)); for (const pt of slotParts(p.id, part)) writes.push({k, kk: p.id+'_'+pt, val: {w: keep.slice(), t: 0, a: 1}, poste: p.id, part: pt, before: v.who.slice(), after: keep.slice(), ou: false, ph: false, same: true}); continue; }   /* la trame convient : posée telle quelle dans le planning (sans étape de validation) */
           /* 2) remplaçants : ceux qui font le plus souvent ce poste (fréquence), sinon les moins chargés */
           const freq = {};
           Object.keys(overrides).forEach(d=>{ const o = overrides[d][p.id+'_'+part]; if (o) o.w.forEach(id=>{ freq[id] = (freq[id]||0) + 1; }); });
           Object.keys(trame.cases).forEach(c=>{ if (c.indexOf(p.id+'_') === 0 && c.slice(-part.length-1) === '_'+part) { const w = trame.cases[c].who; if (Array.isArray(w)) w.forEach(id=>{ freq[id] = (freq[id]||0) + 2; }); } });
           const rr = sl.rr, rBan = rr ? rr.ban : new Set(), rSoft = rr ? rr.soft : new Set(), rRepl = rr ? rr.repl : [];
           const pool = (v.ou ? v.who.concat(docs.map(d=>d.id).filter(id=>!v.who.includes(id) && freq[id])) : docs.map(d=>d.id))
-            .filter((id, ix, ar)=>ar.indexOf(id) === ix && !keep.includes(id) && !taken.has(id) && !reasonFor(id, k, part) && !avoids(id, p.id) && !rBan.has(id));
+            .filter((id, ix, ar)=>ar.indexOf(id) === ix && !keep.includes(id) && !taken.has(id) && !unav(id, p) && !avoids(id, p.id) && !rBan.has(id));
           const eqP = eqAll.post[p.id] || {};   /* équité : le moins sollicité sur ce poste d'abord, puis sur l'ensemble des postes */
           const prefS = new Set(genPref.filter(x=>x.poste === p.id).map(x=>x.id));
           const rOrd = id => (rr && rr.step && rr.step[id] != null) ? rr.step[id] : 99;
@@ -3770,6 +3780,7 @@ const PROTO = [
           if (accAlone(res)) { holes++; holeL.push({t: p.label+' '+fmtShort.format(parse(k))+' '+PART_TXT[part]+' : '+res.map(dLabel).join(', ')+' serait seul(e) (aucun autre senior disponible)', wi: writes.length, nt: false}); }
           if (res.length < need) { holes++; holeL.push({t: p.label+' '+fmtShort.format(parse(k))+' '+PART_TXT[part]+' : '+(res.length ? res.length+' médecin'+(res.length > 1 ? 's' : '')+' au lieu de '+need : 'personne de disponible'), wi: writes.length, nt: !res.length}); }
           else rec.ok++;
+          if (p.journee) res.forEach(id=>jTaken.add(id));
           const phw = v.ou && !res.length;   /* « à confirmer » sans remplaçant : écriture masquée, activée seulement si on force quelqu'un */
           for (const pt of slotParts(p.id, part)) writes.push({k, kk: p.id+'_'+pt, val: {w: res, t: 0, a: 1}, poste: p.id, part: pt, before: v.who.slice(), after: res.slice(), ou: !!v.ou, ph: phw});
           done++;
@@ -4416,7 +4427,7 @@ const PROTO = [
       on = cur === 'J' || cur === 'M'; patch[kk] = on ? null : 'J';
     }
     if (!Object.keys(patch).length) return;
-    if (await setDays(id, patch)) notify(dLabel(id)+(on ? ' : indisponibilité retirée.' : (a[0] === 'w' ? ' : indisponible toute la semaine.' : ' : indisponible ce samedi.')));
+    if (await setDays(id, patch, {resetAbs: true})) notify(dLabel(id)+(on ? ' : indisponibilité retirée.' : (a[0] === 'w' ? ' : indisponible toute la semaine.' : ' : indisponible ce samedi.')));
   }
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-plwk]'); if (!b) return; plDay = Number(b.dataset.plwk); plStage = 'man'; renderCompose(); try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch(err) {} });
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-wkforce]'); if (!b || !trame) return; if (!canWrite) return notify('Lecture seule : vous ne pouvez pas modifier le planning.', true); plScope = 'once'; openSheet(b.dataset.wkforce); });
@@ -5689,7 +5700,7 @@ const PROTO = [
       offAddRender(); renderTrame(); return;
     }
     const oa = e.target.closest && e.target.closest('[data-offadd]');
-    if (oa && !window.SEC) { if (!isRim()) return notify(NOADM_MSG, true); const [dk, part] = oa.dataset.offadd.split('|'); offAdd = {dk, part, cat: oa.dataset.offcat0 || 'Off'}; offAddRender(); return; }
+    if (oa && !window.SEC && !oa.closest('#offSheet')) { if (!isRim()) return notify(NOADM_MSG, true); const [dk, part] = oa.dataset.offadd.split('|'); offAdd = {dk, part, cat: oa.dataset.offcat0 || 'Off'}; offAddRender(); return; }
   });
   document.addEventListener('click', async e=>{
     const t = e.target.closest && e.target.closest('[data-indrm]'); if (!t || window.SEC) return;
