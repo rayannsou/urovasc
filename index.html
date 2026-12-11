@@ -953,7 +953,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
                 </select>
               </div>
               <div class="f"><label for="pCause">Motif</label>
-                <select id="pCause"><option value="">— Choisir le motif —</option><option>Off</option><option>Congés annuels</option><option>Formation</option><option>Récupération</option><option>Absent(e)</option></select>
+                <select id="pCause"><option value="">— Choisir le motif —</option><option>Off</option><option>Congés annuels</option><option>Formation</option><option>Récupération</option><option>Cours fac</option><option>Réunion</option><option>Absent(e)</option></select>
               </div>
               <label class="check"><input type="checkbox" id="pWe" checked>Inclure le samedi</label>
               <button type="submit" class="primary">Appliquer à ma fiche</button>
@@ -1394,6 +1394,9 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
   <p>L’icône « Planning » s’ouvrira comme une vraie application.</p>
 </div>
 <style>.instbox{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:14px 16px 12px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:14px;line-height:1.4}.instbox ol{margin:6px 0 4px;padding-left:20px}.instbox p{margin:4px 0 0;opacity:.9}.instbox #instX{position:absolute;top:4px;right:6px;min-width:44px;min-height:44px;background:none;border:0;color:inherit;font-size:24px}.astbar .qgo,.astbar .qgo[disabled]{background:var(--card,#fff);color:var(--ink,#1c2a2e);border:1.5px solid var(--accent,#1E7B4B);box-shadow:none}.astbar .qgo:not([disabled]):hover{background:var(--accent-soft,#e6f1ea)}.astbar .qgo .dot,.astbar .qgo .dot.ko,.astbar .qgo .dot.ok{background:var(--accent,#1E7B4B);margin-right:8px}.redoq{margin:8px 0 4px;padding:14px;border-radius:14px;background:var(--accent-soft,#eef3f1);border:1px solid var(--line,#d9e0e3);text-align:center}.redoq p{margin:0 0 10px}
+.cz-cf{background:#fde2b8;color:#7a4a05}.cz-reu{background:#e1d5f5;color:#47307a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cz-cf{background:#5a4318;color:#ffe9c7}:root:not([data-theme=light]) .cz-reu{background:#3f3466;color:#e6dcff}}
+:root[data-theme=dark] .cz-cf{background:#5a4318;color:#ffe9c7}:root[data-theme=dark] .cz-reu{background:#3f3466;color:#e6dcff}
 </style>
 <script>
 (function(){try{
@@ -1582,7 +1585,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
     {id:'admin', label:'Administratif'},
     {id:'astreinte', label:'Astreinte', samedi:true}
   ];
-  const ABS_ROWS = {'off':'Off', 'rdg':'Repos de garde', 'conges annuels':'Congés annuels', 'conges':'Congés annuels', 'cp':'Congés annuels', 'conges payes':'Congés annuels', 'congespayes':'Congés annuels', 'repos de garde':'Repos de garde', 'reposdegarde':'Repos de garde', 'absent':'Absent(e)', 'absents':'Absent(e)', 'absence':'Absent(e)', 'absences':'Absent(e)', 'rtt':'Off', 'maladie':'Absent(e)', 'formation':'Formation', 'formations':'Formation', 'recup':'Récupération', 'recuperation':'Récupération', 'recuperations':'Récupération'};
+  const ABS_ROWS = {'off':'Off', 'rdg':'Repos de garde', 'conges annuels':'Congés annuels', 'conges':'Congés annuels', 'cp':'Congés annuels', 'conges payes':'Congés annuels', 'congespayes':'Congés annuels', 'repos de garde':'Repos de garde', 'reposdegarde':'Repos de garde', 'absent':'Absent(e)', 'absents':'Absent(e)', 'absence':'Absent(e)', 'absences':'Absent(e)', 'rtt':'Off', 'maladie':'Absent(e)', 'formation':'Formation', 'formations':'Formation', 'recup':'Récupération', 'recuperation':'Récupération', 'recuperations':'Récupération', 'reunion':'Réunion', 'reunions':'Réunion'};
   const PERSON = {'rm':'RM','ef':'EF','ylb':'YLB','hr':'Henry','am':'AM','cm':'CM','np':'Nicolas','ac':'AC','im':'IM','mb':'MB','dj':'DJ','ima':'IMA','alexandre':'Alexandre','alex':'Alexandre','romain':'Romain','rom':'Romain'};
   const NOT_PERSON = {}; ['ferme','fermee','fermes','fermees','osteo','interne','internes','diag','gyneco','staff','annuler','manip','ouvert','ouverte','off','conge','conges','conges annuels','formation','cours','recherche','administratif','urgences','seul','seule','pm','matin','apres-midi','midi','journee','ex','irm','scanner','echo','bloc','rcp','rdg','tbd','vacances','ferie','ferie','ferme','ouvert','sur','pas','a'].forEach(w=>{ NOT_PERSON[w] = 1; });
   const gnorm = s => norm(s).replace(/[.]/g,'').trim();
@@ -1826,9 +1829,9 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
     return {kind:null, M:null, AM:null};
   }
 
-  const ABS_CATS = ['Off','Repos de garde','Congés annuels','Formation','Récupération','Absent(e)','Indisponible'];
-  const ABS_CODE = {'Off':['Off','off'],'Repos de garde':['RDG','rdg'],'Congés annuels':['CA','ca'],'Formation':['F','f'],'Récupération':['R','r'],'Absent(e)':['Abs','abs'],'Indisponible':['I','i']};
-  const ABS_PICK = ['Off','Congés annuels','Formation','Récupération','Repos de garde','Absent(e)'];   /* motifs proposés quand on pose une indisponibilité */
+  const ABS_CATS = ['Off','Repos de garde','Congés annuels','Formation','Récupération','Cours fac','Réunion','Absent(e)','Indisponible'];
+  const ABS_CODE = {'Off':['Off','off'],'Repos de garde':['RDG','rdg'],'Congés annuels':['CA','ca'],'Formation':['F','f'],'Récupération':['R','r'],'Cours fac':['CF','cf'],'Réunion':['Réu','reu'],'Absent(e)':['Abs','abs'],'Indisponible':['I','i']};
+  const ABS_PICK = ['Off','Congés annuels','Formation','Récupération','Cours fac','Réunion','Repos de garde','Absent(e)'];   /* motifs proposés quand on pose une indisponibilité */
   /* motif d'une demi-journée indisponible d'une personne */
   const absCause = (d, k, pt) => { const inf = dayInfo(d, k); if (inf.kind === 'R') return 'Repos de garde'; const c = (d.abs && d.abs[k+'_'+pt]) || 'Off'; return ABS_CATS.indexOf(c) < 0 ? 'Absent(e)' : c; };
   /* absents d'une demi-journée, groupés par catégorie : {cat:[ids]} */
