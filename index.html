@@ -1402,6 +1402,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
 .unfal{border-color:#e0a23a}.unfal small{color:var(--muted)}
 .confminis{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.confmini{min-height:30px;padding:3px 10px;border-radius:999px;border:1px solid #3E8F63;background:#E4F4EA;color:#1E7B4B;font-weight:700;font-size:12.5px}.confmini small{font-weight:500;opacity:.8}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .confmini{background:#173325;color:#7FD6A3}}:root[data-theme=dark] .confmini{background:#173325;color:#7FD6A3}
+.catbtn[aria-pressed=true]{border:1.5px solid var(--accent,#1E7B4B);background:var(--accent-soft,#e6f1ea);font-weight:700}
 </style>
 <script>
 (function(){try{
@@ -5225,10 +5226,20 @@ const PROTO = [
   function askCause(k, withUntil){
     return new Promise(res=>{
       const w = document.createElement('div'); w.className = 'codeov'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
-      w.innerHTML = '<div class="codebox annf"><p><b>Motif de l’indisponibilité</b></p><p class="hint">Obligatoire : les administrateurs le voient (congés, formation, off…) · '+esc(fmtShort.format(parse(k)))+'</p><div style="display:flex;flex-wrap:wrap;gap:8px">'+ABS_PICK.map(c=>'<button type="button" class="catbtn" data-cz="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'+(withUntil ? '<div class="f" style="margin-top:12px"><label for="czUntil">Appliquer jusqu’au <small style="font-weight:400;color:var(--muted)">(facultatif · lundi → vendredi)</small></label><input type="date" id="czUntil" min="'+k+'" value=""></div>' : '')+'<div class="asb" style="margin-top:12px"><button type="button" data-czno>Annuler</button></div></div>';
+      w.innerHTML = '<div class="codebox annf"><p><b>Motif de l’indisponibilité</b></p><p class="hint">Obligatoire : les administrateurs le voient (congés, formation, off…) · '+esc(fmtShort.format(parse(k)))+'</p><div style="display:flex;flex-wrap:wrap;gap:8px">'+ABS_PICK.map(c=>'<button type="button" class="catbtn" data-cz="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'+(withUntil ? '<div class="f" style="margin-top:12px"><label for="czUntil">Appliquer jusqu’au <small style="font-weight:400;color:var(--muted)">(facultatif · lundi → vendredi)</small></label><input type="date" id="czUntil" min="'+k+'" value=""></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button type="button" class="catbtn" data-czu="">Ce jour seulement</button><button type="button" class="catbtn" data-czu="'+key(addDays(mondayOf(parse(k)), 4))+'">Jusqu’à vendredi</button></div>' : '')+'<p class="hint" id="czSum" style="margin:10px 0 0"></p><div class="asb" style="margin-top:12px"><button type="button" class="primary" data-czok disabled>Enregistrer</button><button type="button" data-czno>Annuler</button></div></div>';
       document.body.appendChild(w);
       const done = v=>{ const u = withUntil && $('#czUntil') ? $('#czUntil').value : ''; w.remove(); res(withUntil ? (v ? {cz: v, until: u} : null) : v); };
-      w.addEventListener('click', e=>{ const b = e.target.closest('[data-cz]'); if (b) return done(b.dataset.cz); if (e.target === w || e.target.closest('[data-czno]')) done(''); });
+      let sel = '';
+      const sum = () => { const u = withUntil && $('#czUntil') ? $('#czUntil').value : ''; w.querySelector('[data-czok]').disabled = !sel;
+        w.querySelectorAll('[data-cz]').forEach(x=>x.setAttribute('aria-pressed', x.dataset.cz === sel));
+        w.querySelectorAll('[data-czu]').forEach(x=>x.setAttribute('aria-pressed', x.dataset.czu === u));
+        $('#czSum').textContent = sel ? sel+' · '+(u && u > k ? 'du '+fmtShort.format(parse(k))+' au '+fmtShort.format(parse(u)) : fmtShort.format(parse(k))+' seulement') : 'Choisissez un motif, puis Enregistrer.'; };
+      sum();
+      w.addEventListener('input', sum);
+      w.addEventListener('click', e=>{ const b = e.target.closest('[data-cz]'); if (b) { sel = b.dataset.cz; return sum(); }
+        const u = e.target.closest('[data-czu]'); if (u) { $('#czUntil').value = u.dataset.czu; return sum(); }
+        if (e.target.closest('[data-czok]') && sel) return done(sel);
+        if (e.target === w || e.target.closest('[data-czno]')) done(''); });
     });
   }
 
