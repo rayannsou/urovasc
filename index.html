@@ -3760,6 +3760,21 @@ const PROTO = [
     for (const o of c) { if ((r -= o.w) < 0) return o.id; }
     return c[c.length - 1].id;
   }
+  const drawList = (cx, l) => l.map(([x])=>cx.who[x] || Object.keys(doctors).find(id=>plNorm(dLabel(id)) === x)).filter(id=>id && doctors[id]);
+  const XA_SHARE = [['eva', 15], ['isabelle', 15], ['clement', 10], ['rim', 10], ['yann', 10], ['antoine', 10]];
+  /* équité : celui dont le nombre de XA (26 dernières semaines + cette génération) est le plus en retard sur sa part */
+  function xaPick(cx, p, k, part, ok, writes){
+    const byLabel = x => Object.keys(doctors).find(id=>plNorm(dLabel(id)) === x);
+    const c = XA_SHARE.map(([x, w])=>({id: cx.who[x] || byLabel(x), w})).filter(o=>o.id && doctors[o.id] && ok(o.id));
+    if (!c.length) return '';
+    const from = key(addDays(parse(k), -182)), n = {};
+    Object.keys(overrides).forEach(d=>{ if (d < from || d >= k) return; PARTS.forEach(pt=>{ const o = overrides[d][p.id+'_'+pt]; if (o && Array.isArray(o.w)) o.w.forEach(id=>{ n[id] = (n[id]||0) + 1; }); }); });
+    (writes || []).forEach(w=>{ if (w.poste === p.id && (w.part === part || !p.journee)) (w.after || []).forEach(id=>{ n[id] = (n[id]||0) + 1; }); });
+    let h = 2166136261; for (const ch of k+part) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    const jit = id => { let g = h; for (const ch of id) { g ^= ch.charCodeAt(0); g = Math.imul(g, 16777619); } return ((g >>> 0) % 1000) / 1e6; };   /* départage au hasard (stable) */
+    c.sort((a, b)=>((n[a.id]||0) + 1) / a.w - ((n[b.id]||0) + 1) / b.w || jit(a.id) - jit(b.id));
+    return c[0].id;
+  }
   async function plWeekGen(force){
     if (!trame || !trame.postes.length) return notify('Les postes du service ne sont pas encore chargés.', true);
     if (!canWrite) return notify('Lecture seule : vous ne pouvez pas modifier le planning.', true);
@@ -3799,11 +3814,19 @@ const PROTO = [
           const rec = by[p.label] = by[p.label] || {n: 0, ok: 0};
           const mn = Number(p.min) > 0 ? Number(p.min) : 0;
           if (ov && ov.w && ov.w.filter(inGrp).length >= Math.max(1, mn) && !ov.a) { rec.n++; rec.ok++; continue; }
+          /* scanner photonique XA : réparti équitablement (Eva et Isabelle 15 %, les autres 10 %) */
+          if (cx && cx.pk[p.id] === 'xa' && !v.ou) {
+            const pick = xaPick(cx, p, k, part, id=>!taken.has(id) && !unav(id, p) && !(sl.rr && sl.rr.ban.has(id)), writes), drawIds = drawList(cx, XA_SHARE);
+            rec.n++;
+            if (pick) { rec.ok++; taken.add(pick); load[pick] = (load[pick]||0) + 1; if (p.journee) jTaken.add(pick); for (const pt of slotParts(p.id, part)) writes.push({k, kk: p.id+'_'+pt, val: {w: [pick], t: 0, a: 1}, poste: p.id, part: pt, before: v.who.slice(), after: [pick], ou: false, ph: false, same: v.who.length === 1 && v.who[0] === pick, draw: drawIds}); done++; }
+            else { holes++; holeL.push({t: p.label+' '+fmtShort.format(parse(k))+' '+PART_TXT[part]+' : personne de disponible (Eva, Isabelle, Clément, Rim, Yann, Antoine)', wi: writes.length, nt: true}); }
+            continue;
+          }
           /* RCP du lundi soir : tirage au sort entre Nicolas, Antoine et Rim (Henri de temps en temps) */
           if (cx && i === RCP_LUN.dow && part === RCP_LUN.part && cx.pk[p.id] === 'rcp' && !v.ou) {
-            const pick = rcpLunPick(cx, k);
+            const pick = rcpLunPick(cx, k), drawIds = drawList(cx, RCP_LUN.who);
             rec.n++;
-            if (pick) { rec.ok++; for (const pt of slotParts(p.id, part)) writes.push({k, kk: p.id+'_'+pt, val: {w: [pick], t: 0, a: 1}, poste: p.id, part: pt, before: v.who.slice(), after: [pick], ou: false, ph: false, same: v.who.length === 1 && v.who[0] === pick}); done++; }
+            if (pick) { rec.ok++; for (const pt of slotParts(p.id, part)) writes.push({k, kk: p.id+'_'+pt, val: {w: [pick], t: 0, a: 1}, poste: p.id, part: pt, before: v.who.slice(), after: [pick], ou: false, ph: false, same: v.who.length === 1 && v.who[0] === pick, draw: drawIds}); done++; }
             else { holes++; holeL.push({t: p.label+' '+fmtShort.format(parse(k))+' : personne de disponible (Nicolas, Antoine, Rim, Henri)', wi: writes.length, nt: true}); }
             continue;
           }
@@ -4146,9 +4169,9 @@ const PROTO = [
     $('#genShT').textContent = title;
     writes.forEach(w=>{ w.on = !(genPastAsk && w.k < genTodayK()); if (w.ph && !w.after.length) w.on = false;
       /* un titulaire de la trame remplacé (indisponible) : jamais appliqué sans votre accord */
-      w.gone = (w.before || []).filter(id=>!(w.after || []).includes(id)); w.sub = !!(opts && opts.sub) && plGrp !== 'interne' && !w.ph && w.gone.length > 0 && w.after.length > 0; if (w.sub) w.on = false;
+      w.gone = (w.before || []).filter(id=>!(w.after || []).includes(id)); w.sub = !!(opts && opts.sub) && plGrp !== 'interne' && !w.ph && !w.draw && w.gone.length > 0 && w.after.length > 0; if (w.sub) w.on = false;
       /* vacation en alternance : à valider à la main, avec ce qui s'est passé les semaines d'avant */
-      w.alt = false; if (opts && opts.sub && plGrp !== 'interne' && !w.ph && findPost(w.poste)) { try { const c = effCase(w.poste, w.k, (parse(w.k).getDay()+6)%7, w.part); if (c && Array.isArray(c.rot) && c.rot.length > 1) w.alt = c.rot.slice(); } catch(e) {} }
+      w.alt = w.draw && w.draw.length > 1 ? w.draw.slice() : false; if (!w.alt && opts && opts.sub && plGrp !== 'interne' && !w.ph && findPost(w.poste)) { try { const c = effCase(w.poste, w.k, (parse(w.k).getDay()+6)%7, w.part); if (c && Array.isArray(c.rot) && c.rot.length > 1) w.alt = c.rot.slice(); } catch(e) {} }
       if (w.alt && !w.sub && w.after.length) w.on = false; });
     genBuild();
     if (opts && opts.step && genRows.length && !writes.some(w=>w.same)) { genStep = 0; genSolo = false; }
