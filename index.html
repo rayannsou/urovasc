@@ -1002,6 +1002,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
         <div id="secWhoBar" hidden style="margin:0 0 8px"><select id="secWho" aria-label="Choisir un médecin" style="width:100%;min-height:44px"></select></div>
         <div class="subtabs" id="gGrpBar" role="group" aria-label="Afficher"><button type="button" data-ggrp="" aria-pressed="true">Tous</button><button type="button" data-ggrp="medecin" aria-pressed="false">🩺 Seniors</button><button type="button" data-ggrp="interne" aria-pressed="false">🎓 Internes</button></div>
         <div id="gAlert" class="alert" hidden></div>
+        <div id="gUnfAlert" class="alert unfal" hidden></div>
         <div id="gPoste" class="col">
           <div id="gAnn" class="card" hidden></div>
           <div id="trameWrap" class="tw"></div>
@@ -1397,6 +1398,8 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
 .cz-cf{background:#fde2b8;color:#7a4a05}.cz-reu{background:#e1d5f5;color:#47307a}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cz-cf{background:#5a4318;color:#ffe9c7}:root:not([data-theme=light]) .cz-reu{background:#3f3466;color:#e6dcff}}
 :root[data-theme=dark] .cz-cf{background:#5a4318;color:#ffe9c7}:root[data-theme=dark] .cz-reu{background:#3f3466;color:#e6dcff}
+.trsave{margin:8px 0 10px;padding:10px 12px;border:1px solid var(--line,#d9e0e3);border-radius:12px;background:var(--accent-soft,#eef3f1)}.trsave .astbtn.go{width:auto}
+.unfal{border-color:#e0a23a}.unfal small{color:var(--muted)}
 </style>
 <script>
 (function(){try{
@@ -2709,6 +2712,7 @@ const PROTO = [
     h += '<p class="aststat" style="margin:14px 0 4px"><b>📆 Règles du mois</b></p>';
     CHEF_MOIS.forEach((r,i)=>{ h += '<p class="hint" style="margin:4px 0"><b>'+NTH(r.nth)+' '+DAYL[r.dow]+'</b> : '+esc(nm(r.who))+' travaille — '+r.slots.map(sl=>CHEF_POSTES[sl[1]][0]+' ('+PART_TXT[sl[0]]+')').join(', ')+(r.replace ? ' (remplace le titulaire)' : '')+(ed ? ' <button type="button" class="ghost" data-chmdel="w'+i+'" style="padding:2px 8px;min-height:0;font-size:12px" aria-label="Supprimer">✕</button>' : '')+'</p>'; });
     CHEF_MOIS_OFF.forEach((r,i)=>{ h += '<p class="hint" style="margin:4px 0"><b>'+NTH(r.nth)+' '+DAYL[r.dow]+'</b> : '+esc(nm(r.who))+' est off'+(ed ? ' <button type="button" class="ghost" data-chmdel="o'+i+'" style="padding:2px 8px;min-height:0;font-size:12px" aria-label="Supprimer">✕</button>' : '')+'</p>'; });
+    CASE_MOIS.forEach(r=>{ const po = caseMoisPost(r); if (po) h += '<p class="hint" style="margin:4px 0"><b>'+DAYL[r.dow]+' '+PART_TXT[r.part]+' · '+esc(po.label)+'</b> : '+esc(r.texte)+', sauf le '+r.sauf.map(n=>NTH(n)).join(' et le ')+' '+DAYL[r.dow]+' du mois (vacation à pourvoir)</p>'; });
     if (ed) h += '<button type="button" class="ghost" data-chmad="1" style="margin-top:4px">＋ Ajouter une règle du mois</button> <button type="button" class="ghost" data-chreset="1" style="margin-top:4px">↺ Rétablir les règles d’origine</button>';
     return h+'</div>';
   }
@@ -3387,8 +3391,41 @@ const PROTO = [
     ['Rim','Lun : ablation le matin avec Nicolas / Henri, écho l’après-midi ; off le dernier lundi du mois. Mar : off 3 mardis sur 4 (sauf le dernier), sinon ablation le matin et écho l’après-midi ; RCP le dernier mardi (sinon Henri, puis Antoine, puis Eva). Mer : consultation, IRM 7. Jeu : bloc. Ven : biopsies (priorité à Antoine ou Rayann), ou écho. Dernier recours : TDM SA, scan hospit. ou urgences (après CCA / DJ).'],
     ['Rayann','Lun : bloc ou ablation le matin, TDM urg. l’après-midi. Mar : off (2 fois par mois maximum), sinon bloc ; vacation PM en alternance avec Henri. Mer : off ou bloc avec Eva. Jeu : off ou bloc avec Rim (TDM urg. / SA si besoin). Ven : bloc, ou TDM biopsie hospit. le matin et TDM hospit. l’après-midi.']
   ];
+  let trSaves = [];   /* trames des seniors enregistrées (meta/trsave-…) */
+  function trSaveHtml(){
+    if (!isRim()) return '';
+    const fmtAt = ms => new Intl.DateTimeFormat('fr-FR', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(ms));
+    return '<div class="trsave"><button type="button" class="astbtn go" data-trsave="1"'+(canWrite ? '' : ' disabled')+'>💾 Enregistrer cette trame</button>'
+      + (trSaves.length ? '<p class="hint" style="margin:6px 0 2px">Dernier enregistrement : <b>'+esc(fmtAt(trSaves[0].at))+'</b>'+(trSaves[0].by ? ' par '+esc(trSaves[0].by) : '')+'.</p><details class="info"><summary>🗂 Trames enregistrées ('+trSaves.length+')</summary>'+trSaves.map(x=>'<p class="hint" style="margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>'+esc(fmtAt(x.at))+(x.by ? ' · '+esc(x.by) : '')+(x.note ? ' · <i>'+esc(x.note)+'</i>' : '')+'</span><button type="button" class="ghost" data-trrestore="'+esc(x.id)+'" style="padding:2px 10px;min-height:0;font-size:12px">↺ Rétablir</button></p>').join('')+'</details>' : '<p class="hint" style="margin:6px 0 2px">Aucune trame enregistrée pour l’instant.</p>')
+      + '</div>';
+  }
+  async function trSaveNow(note){
+    const id = 'trsave-'+Date.now();
+    await db.doc('meta/'+id).set({at: Date.now(), by: me && doctors[me] ? dLabel(me) : '', note: note || '', trame: JSON.stringify(trame), chef: JSON.stringify({repl: CHEF_REPL, off: CHEF_OFF, seul: CHEF_SEUL, mois: CHEF_MOIS, moisOff: CHEF_MOIS_OFF, acc: CHEF_ACC, accx: CHEF_ACCX, rows: CHEF_ROWS, v: 2})});
+    trSaves.slice(29).forEach(x=>{ db.doc('meta/'+x.id).delete().catch(()=>{}); });   /* on garde les 30 derniers enregistrements */
+  }
+  document.addEventListener('click', async e=>{
+    const b = e.target.closest && e.target.closest('[data-trsave],[data-trrestore]'); if (!b) return;
+    if (!db || !trame || !canWrite) return notify('Lecture seule : modification impossible.', true);
+    if (!isRim()) return notify(NOADM_MSG, true);
+    if (b.dataset.trsave) {
+      if (!(await ensureCode('enregistrer la trame'))) return;
+      try { await trSaveNow(''); notify('Trame des seniors enregistrée. Tu pourras la rétablir à tout moment.'); } catch(err) { handleErr(err); }
+      return;
+    }
+    const x = trSaves.find(y=>y.id === b.dataset.trrestore); if (!x) return;
+    if (!window.confirm('Rétablir la trame enregistrée le '+new Date(x.at).toLocaleString('fr-FR')+' ? La trame actuelle est d’abord enregistrée, pour pouvoir revenir en arrière.')) return;
+    if (!(await ensureCode('rétablir une trame'))) return;
+    try {
+      await trSaveNow('Avant rétablissement');
+      const old = normalizeTrame(JSON.parse(x.trame)); if (!old) return notify('Cette trame enregistrée est illisible.', true);
+      const ok = await saveTrame(t=>{ Object.keys(old).forEach(K=>{ t[K] = old[K]; }); }, true);
+      if (ok && x.chef) await db.doc('meta/chefrules').set({json: x.chef, at: Date.now()});
+      if (ok) { trSig = ''; notify('Trame rétablie.'); }
+    } catch(err) { handleErr(err); }
+  });
   function chefRulesHtml(){
-    return '<details class="cardfold" style="margin-top:10px" open><summary><b>📋 Trame des seniors et règles de création automatique</b></summary><p class="hint">Le tableau ci-dessous est la trame de base des seniors : modifie-le comme tu veux (cases, ajout ou retrait d’un senior). Les règles servent quand il manque quelqu’un.</p><p class="hint"><b>Création automatique :</b> 1) on part de la trame normale, vacations cochées = ouvertes ; 2) chaque vacation ouverte reçoit la personne normalement assignée dans la trame ; 3) si elle est indisponible, l’appli le signale et propose quelqu’un, que vous validez ou non ; 4) si elle est disponible, elle est posée sur sa vacation.</p>'
+    return '<details class="cardfold" style="margin-top:10px" open><summary><b>📋 Trame des seniors et règles de création automatique</b></summary>'+trSaveHtml()+'<p class="hint">Le tableau ci-dessous est la trame de base des seniors : modifie-le comme tu veux (cases, ajout ou retrait d’un senior). Les règles servent quand il manque quelqu’un.</p><p class="hint"><b>Création automatique :</b> 1) on part de la trame normale, vacations cochées = ouvertes ; 2) chaque vacation ouverte reçoit la personne normalement assignée dans la trame ; 3) si elle est indisponible, l’appli le signale et propose quelqu’un, que vous validez ou non ; 4) si elle est disponible, elle est posée sur sa vacation.</p>'
       + chefTblHtml()
       + '<details class="info" id="chefTxtD" style="margin-top:10px"><summary><b>✍️ Règles écrites par chef</b> (mémo, modifiable)</summary>' + CHEF_REGLES.map(r=>'<p class="hint" style="margin:6px 0"><b>'+esc(r[0])+'</b> · '+esc(chefRegOv[r[0]] != null ? chefRegOv[r[0]] : r[1])+(isRim() ? ' <button type="button" class="ghost" data-chefrl="'+esc(r[0])+'" style="padding:2px 8px;min-height:0;font-size:12px">✎</button>' : '')+(chefRegOv[r[0]] != null && chefUnknown(chefRegOv[r[0]]).length ? '<br><span class="codeerr" style="display:block">⚠ Je ne suis pas sûre de comprendre : '+esc(chefUnknown(chefRegOv[r[0]]).join(', '))+' (précise-le, par ex. « Lyric = Scanner SA »)</span>' : '')+'</p>').join('') + '</details>'
       + '<details class="info"><summary>ⓘ Abréviations comprises</summary><p class="hint">TDM urg. / scan urgences = Scanner des urgences · TDM hospit. / scan hospit. = scanner des patients hospitalisés (RDC / RI) · TDM externe / scan externe = Scanner externes · scan SA / TDM SA = Scanner SA · Lyric = XA = Scanner photonique XA (poste distinct du Scanner SA) · IRM 7 / IRM 8 = IRM (7h / 8h) · SA = site SA · RCP · écho = Échographie · IMA, CCA, DJ = abréviations du service.</p></details></details>';
@@ -5347,8 +5384,17 @@ const PROTO = [
   /* trame propre à une semaine (trame.sem[lundi][med|int] = {blank, add, rem}) : modifie la trame générale pour cette semaine seulement */
   const mkOf = k => key(mondayOf(parse(k)));
   const semG = (k, grp) => { const s = trame && trame.sem && trame.sem[mkOf(k)]; return (s && s[grp]) || null; };
+  /* mentions selon le rang du jour dans le mois : la vacation est donnée à un autre service (ex. Ostéo), sauf certains rangs où elle est à pourvoir par les seniors */
+  const CASE_MOIS = SVC === 'osteo' ? [] : [
+    {poste: 'scanner-rdc', re: /scanner\s*rdc/i, dow: 1, part: 'M', texte: 'Ostéo', sauf: [4]}   /* scanner RDC du mardi matin : Ostéo, sauf le 4ᵉ mardi (à pourvoir) */
+  ];
+  const caseMoisPost = r => trame && (trame.postes.find(p=>p.id === r.poste) || trame.postes.find(p=>r.re.test(p.label)));
+  function caseMois(po, dow, part){ return CASE_MOIS.find(r=>r.dow === dow && r.part === part && (caseMoisPost(r) || {}).id === po) || null; }
   function effCase(po, k, dow, part){
     const kk = tk(po, dow, part); let c = trame.cases[kk] || null; const s = semG(k, 'med');
+    const cm = caseMois(po, dow, part);
+    if (cm) { const keepI = (c && Array.isArray(c.who) ? c.who : []).filter(isIntId);
+      c = cm.sauf.includes(nthOf(k)) ? {who: keepI} : Object.assign({}, c || {}, {who: keepI, texte: cm.texte}); delete c.rot; }
     if (s) { if (!c && s.add && s.add[kk]) c = {who: []}; else if (c && (s.blank || (s.rem && s.rem[kk])) && !(c.who || []).length && !c.texte && !(s.add && s.add[kk])) c = null; }
     if (s && s.wh && Array.isArray(s.wh[kk]) && !(s.rem && s.rem[kk] && !(s.add && s.add[kk]))) { c = Object.assign({}, c || {}, {who: s.wh[kk].slice()}); delete c.rot; }   /* personnes choisies pour cette semaine seulement */
     return c;
@@ -5754,9 +5800,7 @@ const PROTO = [
     }
     if (planMonthOn()) { renderPlanMonth(wrap); renderGAlert(); renderEditor(); return; }
     if (gUnf) {
-      const sg = plGrp; plGrp = gUnf.grp; const rows = [];
-      try { for (let i = 0; i < 5; i++) { const d = keys[i], k = key(d);
-        trame.postes.filter(p=>!p.info && !isSam(p) && okDay(p, i)).forEach(p=>(p.journee ? ['M'] : partsOf(p)).forEach(part=>{ const r = aPourvoir(p, k, i, part); if (!r || r.ok) return; const v = vacWho(p.id, k, part), who = v ? v.who.filter(inGrp) : []; rows.push({i, k, p, part, who}); })); } } finally { plGrp = sg; }
+      const rows = unfRows(gUnf.grp, keys);
       let h = '<div class="unfh"><b>⚠ '+(rows.length ? rows.length+' vacation'+(rows.length > 1 ? 's' : '')+' non pourvue'+(rows.length > 1 ? 's' : '') : 'Tout est pourvu ✅')+'</b><small>'+(gUnf.grp === 'interne' ? 'Internes' : 'Seniors')+' · semaine du '+esc(fmtDM.format(keys[0]))+'</small><button type="button" class="ghost" data-unfall="1">Voir tout le planning</button></div>';
       let last = -1;
       rows.forEach(x=>{ if (x.i !== last) { last = x.i; h += '<h3 class="unfd">'+esc(fmtLong.format(keys[x.i]).replace(/^./, c=>c.toUpperCase()))+'</h3>'; }
@@ -6490,7 +6534,29 @@ const PROTO = [
     } catch(e) { notify('Échec de l’import du 1er et 2 octobre.', true); }
   }
   /* ---------- alertes du planning général ---------- */
+  /* vacations non pourvues d'une semaine (lun → ven), pour un groupe (médecins / internes) */
+  function unfRows(grp, keys){
+    const sg = plGrp; plGrp = grp; const rows = [];
+    try { for (let i = 0; i < 5; i++) { const d = keys[i], k = key(d); if (isFerie(k)) continue;
+      trame.postes.filter(p=>!p.info && !isSam(p) && okDay(p, i)).forEach(p=>(p.journee ? ['M'] : partsOf(p)).forEach(part=>{ const r = aPourvoir(p, k, i, part); if (!r || r.ok) return; const v = vacWho(p.id, k, part), who = v ? v.who.filter(inGrp) : []; rows.push({i, k, p, part, who, grp}); })); } } finally { plGrp = sg; }
+    return rows;
+  }
+  function renderUnfAlert(){
+    const box = $('#gUnfAlert'); if (!box) return;
+    const keys = [...Array(5)].map((_,i)=>addDays(weekStart,i)), today = key(new Date());
+    if (!trame || gUnf || !isRim() || window.SEC || (typeof planMonthOn === 'function' && planMonthOn()) || key(keys[4]) < today) { box.hidden = true; box.innerHTML = ''; return; }
+    const grps = gGrp === 'interne' ? ['interne'] : gGrp === 'medecin' ? ['medecin'] : ['medecin', 'interne'];
+    let rows = []; try { grps.forEach(g=>{ rows = rows.concat(unfRows(g, keys)); }); } catch(e) { rows = []; }
+    rows = rows.filter(x=>x.k >= today);
+    if (!rows.length) { box.hidden = true; box.innerHTML = ''; return; }
+    const both = grps.length > 1;
+    box.hidden = false;
+    box.innerHTML = '<p><strong>⚠ '+rows.length+' vacation'+(rows.length > 1 ? 's' : '')+' non pourvue'+(rows.length > 1 ? 's' : '')+' cette semaine</strong></p><ul class="cf">'
+      + rows.slice(0, 12).map(x=>'<li><span><strong>'+esc(postName(x.p.id, x.k))+'</strong> · '+esc(fmtShort.format(parse(x.k)))+' '+(x.p.journee ? 'journée' : PART_TXT[x.part])+(both ? ' <small>('+(x.grp === 'interne' ? 'interne' : 'senior')+')</small>' : '')+(x.who.length ? ' <small>· '+esc(x.who.map(dLabel).join(', '))+' (incomplet)</small>' : '')+'</span><button type="button" data-goto="'+esc(x.p.id+'|'+x.k+'|'+x.part)+'">Pourvoir</button></li>').join('')
+      + '</ul>' + (rows.length > 12 ? '<p class="hint">et '+(rows.length-12)+' autre'+(rows.length-12 > 1 ? 's' : '')+'</p>' : '');
+  }
   function renderGAlert(){
+    try { renderUnfAlert(); } catch(e) {}
     const box = $('#gAlert'), b = $('#gBadge');
     if (!trame) { box.hidden = true; box.innerHTML = ''; b.hidden = true; return; }
     const m0 = mondayOf(new Date());
@@ -6745,6 +6811,10 @@ const PROTO = [
     const td = e.target.closest('[data-p]'); if (td) { e.preventDefault(); gotoCell(td.dataset.p, td.dataset.d, td.dataset.part); }
   });
   $('#gAlert').addEventListener('click', e=>{
+    const b = e.target.closest('[data-goto]'); if (!b) return;
+    const a = b.dataset.goto.split('|'); gotoCell(a[0], a[1], a[2]);
+  });
+  $('#gUnfAlert').addEventListener('click', e=>{
     const b = e.target.closest('[data-goto]'); if (!b) return;
     const a = b.dataset.goto.split('|'); gotoCell(a[0], a[1], a[2]);
   });
@@ -8192,7 +8262,7 @@ const PROTO = [
       notesBy = next; subs.notes = true; renderGNotes(); renderToday(); maybeSeed();
     }, err=>{});
     db.doc('meta/butoir').onSnapshot(s=>{ const v = s.exists ? (s.data() || {}) : {}; butoir = {d: v.d || {}, unlock: v.unlock || {}, req: v.req || {}, nm: v.nm, vfrom: v.vfrom || '', vto: v.vto || ''}; renderBut(); if (typeof renderMe === 'function') renderMe(); }, err=>{});
-    db.collection('meta').onSnapshot(snap=>{ hist = snap.docs.filter(s=>/^hist-/.test(s.id)).map(s=>Object.assign({id: s.id}, s.data() || {})).filter(h=>Array.isArray(h.dates) && h.dates.length).sort((a,b)=>(b.at||0)-(a.at||0)); renderHist(); }, err=>{});
+    db.collection('meta').onSnapshot(snap=>{ trSaves = snap.docs.filter(s=>/^trsave-/.test(s.id)).map(s=>Object.assign({id: s.id}, s.data() || {})).filter(x=>x.at && x.trame).sort((a,b)=>b.at-a.at); trSig = ''; try { renderTrameCfg(); } catch(e) {} hist = snap.docs.filter(s=>/^hist-/.test(s.id)).map(s=>Object.assign({id: s.id}, s.data() || {})).filter(h=>Array.isArray(h.dates) && h.dates.length).sort((a,b)=>(b.at||0)-(a.at||0)); renderHist(); }, err=>{});
     db.doc('meta/ast1').onSnapshot(s=>{ astMeta = s.exists ? 'done' : 'absent'; ensureAst(); }, err=>{});
     db.doc('meta/patch-oct12').onSnapshot(s=>{ patchState = s.exists ? 'done' : 'absent'; maybePatch(); }, err=>{});
     db.doc('meta/seed2').onSnapshot(s=>{ seedState = s.exists ? 'done' : 'absent'; maybeSeed(); jumpToData(); }, err=>{});
