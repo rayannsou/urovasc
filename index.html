@@ -2089,7 +2089,8 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
       if (own === 'J' || own === 'M' || own === 'AM') { const cc0 = absCause(doc, k, own === 'AM' ? 'AM' : 'M'), dis = canWrite && !butLocked(me, k) ? '' : ' disabled'; body += '<label class="dr-cause">Motif <select data-kcause="'+k+'"'+dis+'>'+ABS_PICK.map(c=>'<option'+(c === cc0 ? ' selected' : '')+'>'+esc(c)+'</option>').join('')+'</select></label>'; }
       const cf = dayVacs(me,k).filter(v=>reasonFor(me,k,v.part));
       body += cf.map(v=>'<div class="vac bad"><span class="vp">'+v.part+'</span><span>'+esc(postName(v.poste,k))+' <small>vous y êtes affecté(e) : à échanger</small></span></div>').join('');
-      const head = '<label class="dr-date" for="ds-'+k+'">'+dateTxt(d,k)+'</label>'
+      const czB = (own === 'J' || own === 'M' || own === 'AM') ? (()=>{ const cz = absCause(doc, k, own === 'AM' ? 'AM' : 'M'), cl = (ABS_CODE[cz] || ['','abs'])[1]; return ' <span class="cz-'+cl+'" style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:700;vertical-align:middle">'+esc(cz)+'</span>'; })() : '';
+      const head = '<label class="dr-date" for="ds-'+k+'">'+dateTxt(d,k)+czB+'</label>'
         + '<select id="ds-'+k+'" class="dr-sel'+(own === 'G' ? ' sel-G' : own.charAt(0) === 'S' ? ' sel-S' : (own || inf.kind === 'R') ? ' sel-I' : '')+'" data-k="'+k+'"'+(canWrite && inf.kind !== 'R' && !butLocked(me, k) ? '' : ' disabled')+'>'
         + (inf.kind === 'R' ? [['R','Indisponible · Off lendemain de garde (auto)']] : own === 'A' ? opts.concat([['A','Astreinte (samedi matin)']]) : i === 5 ? optsSat(own) : i === 6 ? [['','Disponible'],['G','De garde · Off le lendemain']] : opts).map(o=>'<option value="'+o[0]+'"'+(o[0] === own || o[0] === 'R' ? ' selected' : '')+'>'+o[1]+'</option>').join('')+'</select>';
       return rowWrap(d,i,k,head,body);
