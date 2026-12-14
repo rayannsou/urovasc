@@ -2569,7 +2569,7 @@ const PROTO = [
         if (!okDay(p, i)) { t += '<td class="v none end" colspan="2" style="text-align:center;opacity:.4">—</td>'; continue; }
         const cell = (part, end, span) => {
           const v = vacWho(p.id, kk, part), who = v ? v.who.filter(inGrp) : [], r = aPourvoir(p, kk, i, part), closed = v && !who.length && /^ferm/i.test(v.texte || '');
-          const txt = closed ? '🔒' : who.length ? who.map(id=>esc(dLabel(id))).join(', ')+(v && v.ou ? ' ?' : '') : r && !r.ok ? '⚠' : '·';
+          const txt = closed ? '🔒' : who.length ? who.map(id=>esc(dLabel(id))).join(', ')+(v && v.ou ? ' ?' : '') : r && !r.ok ? '⚠' : v && v.texte ? esc(v.texte) : '·';
           const bad = !closed && !who.length && r && !r.ok, st = 'padding:3px 4px;font-size:11px;min-width:44px;line-height:1.25;border-radius:8px;'+(bad ? 'background:#f3d6d6;' : who.length ? 'background:rgba(46,125,90,.2);font-weight:600;' : '');
           return '<td class="v'+(end ? ' end' : '')+'"'+(span ? ' colspan="2"' : '')+' style="padding:2px;text-align:center">'+(clickable ? '<button type="button" class="ghost" data-wkforce="'+p.id+'|'+kk+'|'+part+'" style="min-height:34px;width:100%;touch-action:manipulation;'+st+'">'+txt+'</button>' : '<div style="'+st+'">'+txt+'</div>')+'</td>';
         };
@@ -3204,6 +3204,7 @@ const PROTO = [
   function aPourvoir(p, k, dow, part){
     if (isFerie(k)) return null;
     let v = vacWho(p.id, k, part); const inter = plGrp === 'interne', R = INT_RULES;
+    if (!inter && caseMoisOn(p.id, k, dow, part) && !(v && v.who.some(id=>!isIntId(id)))) return null;   /* ex. scanner RDC du mardi matin : Ostéo */
     if (v && !useTr && trEmpty(p.id, k, dow, part)) v = null;
     /* « pourvue » = quelqu’un a réellement été posté (ajustement enregistré) ; les noms issus de la trame seule ne comptent pas */
     if (v && !(overrides[k] && overrides[k][p.id+'_'+part])) v = Object.assign({}, v, {who: [], texte: /^ferm/i.test(v.texte || '') ? v.texte : ''});
@@ -3749,6 +3750,16 @@ const PROTO = [
     genOpen('Astreintes proposées', writes, reqL.length ? [].concat(skTxt ? [{lvl: 'bad', h: 'Samedis sans personne', l: [skTxt]}] : [], reqL) : skTxt);
   }
   /* ---------- génération automatique de la semaine : 1) la trame, 2) les indisponibilités ---------- */
+  const RCP_LUN = {dow: 0, part: 'M', who: [['nicolas', 1], ['antoine', 1], ['rim', 1], ['henri', 0.35]]};
+  function rcpLunPick(cx, k){
+    const byLabel = x => Object.keys(doctors).find(id=>plNorm(dLabel(id)) === x);
+    const c = RCP_LUN.who.map(([x, w])=>({id: cx.who[x] || byLabel(x), w})).filter(o=>o.id && doctors[o.id] && !reasonFor(o.id, k, RCP_LUN.part));
+    if (!c.length) return '';
+    let h = 2166136261; for (const ch of k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }   /* tirage stable pour une date donnée */
+    const tot = c.reduce((a, o)=>a + o.w, 0); let r = ((h >>> 0) % 10000) / 10000 * tot;
+    for (const o of c) { if ((r -= o.w) < 0) return o.id; }
+    return c[c.length - 1].id;
+  }
   async function plWeekGen(force){
     if (!trame || !trame.postes.length) return notify('Les postes du service ne sont pas encore chargés.', true);
     if (!canWrite) return notify('Lecture seule : vous ne pouvez pas modifier le planning.', true);
@@ -3788,6 +3799,14 @@ const PROTO = [
           const rec = by[p.label] = by[p.label] || {n: 0, ok: 0};
           const mn = Number(p.min) > 0 ? Number(p.min) : 0;
           if (ov && ov.w && ov.w.filter(inGrp).length >= Math.max(1, mn) && !ov.a) { rec.n++; rec.ok++; continue; }
+          /* RCP du lundi soir : tirage au sort entre Nicolas, Antoine et Rim (Henri de temps en temps) */
+          if (cx && i === RCP_LUN.dow && part === RCP_LUN.part && cx.pk[p.id] === 'rcp' && !v.ou) {
+            const pick = rcpLunPick(cx, k);
+            rec.n++;
+            if (pick) { rec.ok++; for (const pt of slotParts(p.id, part)) writes.push({k, kk: p.id+'_'+pt, val: {w: [pick], t: 0, a: 1}, poste: p.id, part: pt, before: v.who.slice(), after: [pick], ou: false, ph: false, same: v.who.length === 1 && v.who[0] === pick}); done++; }
+            else { holes++; holeL.push({t: p.label+' '+fmtShort.format(parse(k))+' : personne de disponible (Nicolas, Antoine, Rim, Henri)', wi: writes.length, nt: true}); }
+            continue;
+          }
           if (v.ou && !v.who.length) { rec.n++; continue; }
           let need = v.ou ? 1 : v.synth ? Math.max(1, mn) : Math.max(v.who.length, mn); if (!need) continue;
           rec.n++;
@@ -4505,8 +4524,14 @@ const PROTO = [
     /* où chacun est posté sur cette même demi-journée (autres vacations), sinon « off » */
     const dw = (parse(a[1]).getDay()+6)%7, where = {};
     if (dw <= 4) (p.journee ? ['M', 'AM'] : [a[2]]).forEach(pt=>{ trame.postes.forEach(q2=>{ if (q2.id === a[0] || q2.info || isSam(q2) || !okDay(q2, dw)) return; const x = vacWho(q2.id, a[1], q2.journee ? 'M' : pt); if (x) x.who.forEach(id=>{ const l = (q2.label || '') + (q2.journee ? ' (journée)' : ''); (where[id] = where[id] || []).includes(l) || where[id].push(l); }); }); });
-    const whereTxt = (id, r) => dw > 4 ? '' : (where[id] ? '📍 '+where[id].join(' · ') : (r ? '' : '💤 Off'));
-    $('#plShL').innerHTML = vacHist(a[0], a[1], a[2]) + mk + docs.map(d=>{ const on = cur.includes(d.id), r = on ? '' : reasonFor(d.id,a[1],a[2]), wt = on ? '' : whereTxt(d.id, r); return '<button type="button" class="plopt'+(r ? ' warn' : '')+'" data-pld="'+esc(d.id)+'" aria-pressed="'+on+'"><span class="lt"><span>'+esc(dLabel(d.id))+'</span>'+(r ? '<small>⚠ '+esc(r)+(where[d.id] ? ' · 📍 '+esc(where[d.id].join(' · ')) : '')+'</small>' : (wt ? '<small>'+esc(wt)+'</small>' : ''))+'</span><span class="tk">'+(on ? '✓' : '')+'</span></button>'; }).join('') || '<p class="empty">Aucun médecin ne correspond.</p>';
+    /* seniors libres : « Off » seulement si off non mobilisable (tableau des chefs), sinon « Mobilisable » */
+    let rrS = null; try { if (dw <= 4 && !isIntId(cur[0] || '') && plGrp !== 'interne') { const cs = effCase(a[0], a[1], dw, a[2]); rrS = chefSlot(chefCtx(), p, a[1], dw, a[2], cs && Array.isArray(cs.rot) ? cs.rot : null); } } catch(e) { rrS = null; }
+    const isOff = id => !!(rrS && rrS.ban.has(id));
+    const freeTxt = id => isIntId(id) || !rrS ? '💤 Off' : isOff(id) ? '⛔ Off (non mobilisable)' : '🟢 Mobilisable';
+    const whereTxt = (id, r) => dw > 4 ? '' : (where[id] ? '📍 '+where[id].join(' · ') : (r ? '' : freeTxt(id)));
+    const rank = id => cur.includes(id) ? 0 : reasonFor(id, a[1], a[2]) ? 4 : dw > 4 ? 1 : where[id] ? 2 : (rrS && !isIntId(id) && isOff(id)) ? 3 : 1;
+    const docsS = docs.map((d, ix)=>({d, ix, r: rank(d.id)})).sort((x, y)=>x.r - y.r || x.ix - y.ix).map(x=>x.d);
+    $('#plShL').innerHTML = vacHist(a[0], a[1], a[2]) + mk + docsS.map(d=>{ const on = cur.includes(d.id), r = on ? '' : reasonFor(d.id,a[1],a[2]), wt = on ? '' : whereTxt(d.id, r); return '<button type="button" class="plopt'+(r ? ' warn' : '')+'" data-pld="'+esc(d.id)+'" aria-pressed="'+on+'"><span class="lt"><span>'+esc(dLabel(d.id))+'</span>'+(r ? '<small>⚠ '+esc(r)+(where[d.id] ? ' · 📍 '+esc(where[d.id].join(' · ')) : '')+'</small>' : (wt ? '<small>'+esc(wt)+'</small>' : ''))+'</span><span class="tk">'+(on ? '✓' : '')+'</span></button>'; }).join('') || '<p class="empty">Aucun médecin ne correspond.</p>';
   }
   async function plCreateAndAdd(name){
     if (!db || !canWrite) return notify('Lecture seule : modification impossible.', true);
@@ -5401,7 +5426,8 @@ const PROTO = [
     {poste: 'scanner-rdc', re: /scanner\s*rdc/i, dow: 1, part: 'M', texte: 'Ostéo', sauf: [4]}   /* scanner RDC du mardi matin : Ostéo, sauf le 4ᵉ mardi (à pourvoir) */
   ];
   const caseMoisPost = r => trame && (trame.postes.find(p=>p.id === r.poste) || trame.postes.find(p=>r.re.test(p.label)));
-  function caseMois(po, dow, part){ return CASE_MOIS.find(r=>r.dow === dow && r.part === part && (caseMoisPost(r) || {}).id === po) || null; }
+  function caseMois(po, dow, part){ const pp = trame && trame.postes.find(x=>x.id === po); return CASE_MOIS.find(r=>r.dow === dow && r.part === part && (r.poste === po || (pp && r.re.test(pp.label)))) || null; }
+  const caseMoisOn = (po, k, dow, part) => { const cm = caseMois(po, dow, part); return cm && !cm.sauf.includes(nthOf(k)) ? cm : null; };
   function effCase(po, k, dow, part){
     const kk = tk(po, dow, part); let c = trame.cases[kk] || null; const s = semG(k, 'med');
     const cm = caseMois(po, dow, part);
@@ -5439,6 +5465,7 @@ const PROTO = [
       }
     });
     let mTxt = ov ? (ov.x || '') : (c && typeof c.texte === 'string' ? c.texte : '');
+    if (ov && !who.length && !mTxt && c && c.texte && caseMoisOn(postId, k, dow, part)) mTxt = c.texte;
     if (!who.length && mTxt && !/^ferm/i.test(mTxt) && !(ov && ov.dl)) { const mw = mentionWho(mTxt); if (mw) { mw.forEach(x=>who.push(x)); mTxt = ''; } }
     if (pubOff(k) && !isRim()) { const w2 = who.filter(id=>!pubHidden(k, id)); if (!w2.length && who.length) return null; who.length = 0; w2.forEach(x=>who.push(x)); }
     /* RCP du lundi matin et du mardi après-midi : un des internes d'écho y est affiché aussi (désactivable dans Réglages → Trame) */
