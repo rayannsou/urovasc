@@ -2577,6 +2577,18 @@ const PROTO = [
       }
       t += '</tr>';
     });
+    /* absences de la semaine (congés, formation, off…) : bien visibles sous la grille */
+    { const ab = days.map(d=>{ const kk = key(d); return PARTS.map(pt=>absAt(kk, pt)); });
+      const cats = ['Congés annuels'].concat(ABS_CATS.filter(c=>c !== 'Congés annuels'));
+      const rows = cats.filter(c=>ab.some(dd=>dd.some(g=>(g[c] || []).some(inGrp))));
+      if (rows.length) {
+        t += '<tr><th class="who" colspan="11" style="text-align:left;padding:8px 6px 4px;background:var(--accent-soft)">🏖 Absences de la semaine</th></tr>';
+        rows.forEach(c=>{ const cl = (ABS_CODE[c] || ['','abs'])[1];
+          t += '<tr><th class="who"><span class="cz cz-'+cl+'" style="display:inline-block;padding:1px 6px;border-radius:6px;font-size:11px">'+esc(c)+'</span></th>';
+          for (let i = 0; i < 5; i++) PARTS.forEach((pt, j)=>{ const l = (ab[i][j][c] || []).filter(inGrp);
+            t += '<td class="v'+(j ? ' end' : '')+'" style="padding:2px;text-align:center;font-size:11px;line-height:1.25">'+(l.length ? '<span class="cz-'+cl+'" style="display:block;border-radius:8px;padding:3px 4px;font-weight:600">'+l.map(id=>esc(dLabel(id))).join(', ')+'</span>' : '')+'</td>'; });
+          t += '</tr>'; });
+      } }
     t += '</tbody></table></div>';
     if (!clickable) return t;
     if (clickable === 'wk') return '<details class="plun card" id="plWeekWk"><summary>📅 Voir le planning de la semaine · le modifier</summary><p class="plone">Touchez un prénom (ou une case vide) pour modifier cette vacation.</p>'+t+'</details>';
