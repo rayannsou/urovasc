@@ -927,6 +927,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
               <button type="button" id="iwToday" class="ghost">Cette semaine</button>
             </div>
             <div class="f jump"><label for="iwJump">Aller à une date</label><input type="date" id="iwJump"></div>
+            <details class="mycal" id="myCalD"><summary>📋 Mes absences (liste et calendrier)</summary><div id="myCal"></div></details>
             <div id="myDays" class="myweek"></div>
             <ul class="legend">
               <li>Choisissez votre statut pour chaque jour dans le menu déroulant</li>
@@ -1403,6 +1404,12 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
 .confminis{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.confmini{min-height:30px;padding:3px 10px;border-radius:999px;border:1px solid #3E8F63;background:#E4F4EA;color:#1E7B4B;font-weight:700;font-size:12.5px}.confmini small{font-weight:500;opacity:.8}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .confmini{background:#173325;color:#7FD6A3}}:root[data-theme=dark] .confmini{background:#173325;color:#7FD6A3}
 .catbtn[aria-pressed=true]{border:1.5px solid var(--accent,#1E7B4B);background:var(--accent-soft,#e6f1ea);font-weight:700}
+.mycal{margin:6px 0 10px;border:1px solid var(--line,#d9e0e3);border-radius:12px;padding:6px 10px}.mycal>summary{cursor:pointer;font-weight:700;padding:4px 0}
+.mcfil{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.mcfil select{min-height:36px}
+table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line,#d9e0e3)}table.mct td{padding:6px;border-bottom:1px solid var(--line,#e3e7e9);vertical-align:middle;white-space:nowrap}table.mct tr.past td{opacity:.55}
+.mcb{display:inline-block;min-width:34px;text-align:center;padding:2px 6px;border-radius:6px;font-weight:700;font-size:12px;margin-right:4px}.mclgo{padding:2px 8px;min-height:0;font-size:12px}
+.mcnav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}.mcms{display:flex;flex-wrap:wrap;gap:16px}.mcm{flex:1 1 260px;min-width:0}.mcmt{font-weight:700;margin:4px 0}
+.mcg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.mch{font-size:11px;color:var(--muted);text-align:center}.mcd{position:relative;min-height:34px;padding:0;border:1px solid transparent;border-radius:8px;color:inherit;font:inherit;font-size:13px;cursor:pointer}.mcd:not([class*=cz-]){background:transparent}.mcd small{position:absolute;bottom:1px;right:3px;font-size:9px;font-weight:700}.mcd.today{outline:2px solid var(--accent,#1E7B4B)}.mcd.fer{opacity:.5}.cz-g{background:#d8e9dd;color:#1e5a36}
 </style>
 <script>
 (function(){try{
@@ -2098,6 +2105,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
         + (inf.kind === 'R' ? [['R','Indisponible · Off lendemain de garde (auto)']] : own === 'A' ? opts.concat([['A','Astreinte (samedi matin)']]) : i === 5 ? optsSat(own) : i === 6 ? [['','Disponible'],['G','De garde · Off le lendemain']] : opts).map(o=>'<option value="'+o[0]+'"'+(o[0] === own || o[0] === 'R' ? ' selected' : '')+'>'+o[1]+'</option>').join('')+'</select>';
       return rowWrap(d,i,k,head,body);
     }).join('');
+    try { renderMyCal(); } catch(e) {}
     const mnow = key(new Date()).slice(0,7), cmSet = new Set(butMonths());
     Object.keys(doc.days || {}).concat(Object.keys(doc.dem || {})).forEach(k=>{ if (isDate(k) && k.slice(0,7) >= mnow) cmSet.add(k.slice(0,7)); });   /* un mois où j'ai saisi des indispos apparaît toujours, même hors de la période affichée */
     const cms = [...cmSet].sort(), bkind = butKindNow();
@@ -5130,6 +5138,49 @@ const PROTO = [
   }));
 
   function moveInWeek(n){ if (inMode === 'sat' && n !== 0) { myWeek = addDays(myWeek, 56*n); renderMe(); } else moveMyWeek(n); }
+  /* mes indispos : 2 mois en calendrier + liste des périodes (comme le portail RH) */
+  let myCalM = 0, myCalF = '';
+  function myCalInfo(doc, k){
+    const inf = dayInfo(doc, k), v = (doc.days || {})[k];
+    if (v === 'G') return {t: 'Garde', cl: 'g', p: ''};
+    if (inf.kind === 'R') return {t: 'Repos de garde', cl: 'rdg', p: ''};
+    if (inf.kind === 'A') return {t: 'Astreinte', cl: 'g', p: 'M'};
+    if (inf.kind === 'I' && !inf.auto) { const pt = inf.part, cz = absCause(doc, k, pt === 'AM' ? 'AM' : 'M'); return {t: cz, cl: (ABS_CODE[cz] || ['','abs'])[1], p: pt === 'J' ? '' : pt}; }
+    return null;
+  }
+  function renderMyCal(){
+    const box = $('#myCal'), doc = doctors[me]; if (!box || !doc) return;
+    if (!$('#myCalD').open) { box.innerHTML = ''; return; }
+    const m0 = new Date(today.getFullYear(), today.getMonth() + myCalM, 1), tk = key(new Date());
+    const month = mo => { const first = new Date(m0.getFullYear(), m0.getMonth() + mo, 1), n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), pad0 = (first.getDay() + 6) % 7;
+      let h = '<div class="mcm"><p class="mcmt">'+esc(fmtMonth.format(first).replace(/^./, c=>c.toUpperCase()))+'</p><div class="mcg">'+['Lu','Ma','Me','Je','Ve','Sa','Di'].map(d=>'<span class="mch">'+d+'</span>').join('')+'<span></span>'.repeat(pad0);
+      for (let d = 1; d <= n; d++) { const dt = new Date(first.getFullYear(), first.getMonth(), d), k = key(dt), x = myCalInfo(doc, k), fe = isFerie(k);
+        h += '<button type="button" class="mcd'+(x ? ' cz-'+x.cl : '')+(k === tk ? ' today' : '')+(fe ? ' fer' : '')+'" data-mcgo="'+k+'" title="'+esc(fmtLong.format(dt)+(x ? ' · '+x.t+(x.p ? ' ('+(x.p === 'M' ? 'matin' : 'après-midi')+')' : '') : fe ? ' · férié' : ''))+'">'+d+(x && x.p ? '<small>'+(x.p === 'M' ? 'M' : 'AM')+'</small>' : '')+'</button>'; }
+      return h+'</div></div>'; };
+    /* liste : périodes consécutives (les week-ends ne coupent pas une période) */
+    const ks = Object.keys(doc.days || {}).filter(isDate).sort(), from = '0000';
+    const items = []; const seen = new Set();
+    ks.forEach(k=>{ if (k < from) return; [k, key(addDays(parse(k), 1))].forEach(kk=>{ if (seen.has(kk)) return; const x = myCalInfo(doc, kk); if (!x) return; seen.add(kk); items.push({k: kk, x}); }); });
+    items.sort((a,b)=>a.k < b.k ? -1 : 1);
+    const per = [];
+    items.forEach(it=>{ const last = per[per.length-1], lab = it.x.t+'|'+it.x.p;
+      if (last && last.lab === lab) { let gap = addDays(parse(last.to), 1), ok = true; while (key(gap) < it.k) { const dw = gap.getDay(); if (dw !== 0 && dw !== 6 && !isFerie(key(gap))) { ok = false; break; } gap = addDays(gap, 1); } if (ok) { last.to = it.k; last.n++; return; } }
+      per.push({lab, x: it.x, from: it.k, to: it.k, n: 1}); });
+    const fmtD = k => k.slice(8,10)+'/'+k.slice(5,7)+'/'+k.slice(0,4);
+    const motifs = [...new Set(per.map(p=>p.x.t))];
+    if (myCalF && !motifs.includes(myCalF)) myCalF = '';
+    const shown = per.filter(p=>!myCalF || p.x.t === myCalF).reverse();   /* les plus récentes en haut */
+    const code = t => (ABS_CODE[t] || [t === 'Garde' ? 'G' : t === 'Astreinte' ? 'Ast' : '?'])[0];
+    const list = '<div class="mcfil"><label for="mcF">Filtrer</label><select id="mcF"><option value="">Tout ('+per.length+')</option>'+motifs.map(m=>'<option'+(m === myCalF ? ' selected' : '')+'>'+esc(m)+'</option>').join('')+'</select></div>'
+      + (shown.length ? '<div style="overflow-x:auto"><table class="mct"><thead><tr><th>Motif</th><th>Période</th><th>Durée</th><th></th></tr></thead><tbody>'+shown.map(p=>'<tr'+(p.to < tk ? ' class="past"' : '')+'><td><span class="mcb cz-'+p.x.cl+'">'+esc(code(p.x.t))+'</span> '+esc(p.x.t)+'</td><td>'+esc(fmtD(p.from))+(p.from === p.to ? '' : ' <span style="opacity:.6">▸</span> '+esc(fmtD(p.to)))+'</td><td>'+(p.x.p ? (p.x.p === 'M' ? 'matin' : 'après-midi')+(p.n > 1 ? ' × '+p.n : '') : p.n+' jour'+(p.n > 1 ? 's' : ''))+'</td><td><button type="button" class="ghost mclgo" data-mcgo="'+p.from+'">Voir ›</button></td></tr>').join('')+'</tbody></table></div>' : '<p class="hint">Aucune indisponibilité enregistrée.</p>');
+    box.innerHTML = '<p class="aststat" style="margin:6px 0 4px"><b>📋 Mes absences</b></p>'+list+'<p class="aststat" style="margin:14px 0 4px"><b>🗓 Calendrier</b></p><div class="mcnav"><button type="button" class="ghost" data-mcm="-1" aria-label="Mois précédents">‹</button><span class="hint" style="margin:0">Touchez un jour pour le modifier</span><button type="button" class="ghost" data-mcm="1" aria-label="Mois suivants">›</button></div><div class="mcms">'+month(0)+month(1)+'</div>';
+  }
+  $('#myCalD').addEventListener('toggle', renderMyCal);
+  $('#myCal').addEventListener('change', e=>{ if (e.target.id === 'mcF') { myCalF = e.target.value; renderMyCal(); } });
+  $('#myCal').addEventListener('click', e=>{
+    const m = e.target.closest('[data-mcm]'); if (m) { myCalM += Number(m.dataset.mcm); renderMyCal(); return; }
+    const g = e.target.closest('[data-mcgo]'); if (g) { const d = parse(g.dataset.mcgo); myWeek = mondayOf(d); renderMe(); try { const r = document.getElementById('ds-'+g.dataset.mcgo); if (r) { r.scrollIntoView({block: 'center', behavior: 'smooth'}); r.focus(); } } catch(err) {} }
+  });
   function moveMyWeek(n){ myWeek = n === 0 ? mondayOf(new Date()) : addDays(myWeek, 7*n); renderMe(); }
   $('#mwPrev').addEventListener('click',()=>moveMyWeek(-1));
   $('#mwNext').addEventListener('click',()=>moveMyWeek(1));
