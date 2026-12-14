@@ -5205,18 +5205,23 @@ const PROTO = [
     }
     if (hasDem) { if (butLocked(me, k)) { butAsk([butBk(butKindNow(), k.slice(0,7))]); return renderMe(); } try { await db.doc('medecins/'+me).update({dem: {[k]: null}}); } catch(err) { handleErr(err); } if (!v) return notify('Enregistré.'); }
     let cz = '';
-    if (v === 'J' || v === 'M' || v === 'AM') { cz = await askCause(k); if (!cz) { notify('Indisponibilité non enregistrée : le motif est obligatoire.', true); return renderMe(); } }
-    const ok = await setDays(me, {[k]: v || null});
-    if (ok && cz) { const ab = {}; (v === 'J' ? ['M','AM'] : [v]).forEach(pt=>{ ab[k+'_'+pt] = cz; }); try { await db.doc('medecins/'+me).update({abs: ab}); } catch(err) { handleErr(err); } }
-    if (ok) { notify(v === 'G' ? 'Garde enregistrée, repos posé le lendemain.' : 'Enregistré.'); if (v) autoConf(k); } else renderMe();
+    let until = '';
+    if (v === 'J' || v === 'M' || v === 'AM') { const r = await askCause(k, true); cz = r ? r.cz : ''; until = r ? r.until : ''; if (!cz) { notify('Indisponibilité non enregistrée : le motif est obligatoire.', true); return renderMe(); } }
+    /* « appliquer jusqu'au » : mêmes jours de semaine (lun → ven) jusqu'à la date choisie, sans toucher aux gardes ni aux mois verrouillés */
+    const ks = [k]; let skipped = 0;
+    if (until && until > k) { const dme = doctors[me]; for (let d = addDays(parse(k), 1); key(d) <= until; d = addDays(d, 1)) { const dk = key(d), dw = (d.getDay()+6)%7; if (dw > 4 || isFerie(dk)) continue; const cur = (dme.days || {})[dk]; if (cur === 'G' || dayInfo(dme, dk).kind === 'R' || butLocked(me, dk)) { skipped++; continue; } ks.push(dk); } }
+    const patch = {}; ks.forEach(dk=>{ patch[dk] = v || null; });
+    const ok = await setDays(me, patch);
+    if (ok && cz) { const ab = {}; ks.forEach(dk=>(v === 'J' ? ['M','AM'] : [v]).forEach(pt=>{ ab[dk+'_'+pt] = cz; })); try { await db.doc('medecins/'+me).update({abs: ab}); } catch(err) { handleErr(err); } }
+    if (ok) { notify(v === 'G' ? 'Garde enregistrée, repos posé le lendemain.' : ks.length > 1 ? 'Enregistré : '+cz+' sur '+ks.length+' jours, jusqu’au '+fmtShort.format(parse(ks[ks.length-1]))+(skipped ? ' ('+skipped+' jour'+(skipped > 1 ? 's' : '')+' laissé'+(skipped > 1 ? 's' : '')+' : garde, repos ou mois verrouillé)' : '')+(skipped ? '.' : '') : 'Enregistré.'); if (v) { const seen = {}; ks.forEach(dk=>{ if (!seen[dk.slice(0,7)]) { seen[dk.slice(0,7)] = 1; autoConf(dk); } }); } } else renderMe();
   });
   /* motif obligatoire quand on se met indisponible : les administrateurs le voient dans « Planning des indispos » */
-  function askCause(k){
+  function askCause(k, withUntil){
     return new Promise(res=>{
       const w = document.createElement('div'); w.className = 'codeov'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
-      w.innerHTML = '<div class="codebox annf"><p><b>Motif de l’indisponibilité</b></p><p class="hint">Obligatoire : les administrateurs le voient (congés, formation, off…) · '+esc(fmtShort.format(parse(k)))+'</p><div style="display:flex;flex-wrap:wrap;gap:8px">'+ABS_PICK.map(c=>'<button type="button" class="catbtn" data-cz="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div><div class="asb" style="margin-top:12px"><button type="button" data-czno>Annuler</button></div></div>';
+      w.innerHTML = '<div class="codebox annf"><p><b>Motif de l’indisponibilité</b></p><p class="hint">Obligatoire : les administrateurs le voient (congés, formation, off…) · '+esc(fmtShort.format(parse(k)))+'</p><div style="display:flex;flex-wrap:wrap;gap:8px">'+ABS_PICK.map(c=>'<button type="button" class="catbtn" data-cz="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>'+(withUntil ? '<div class="f" style="margin-top:12px"><label for="czUntil">Appliquer jusqu’au <small style="font-weight:400;color:var(--muted)">(facultatif · lundi → vendredi)</small></label><input type="date" id="czUntil" min="'+k+'" value=""></div>' : '')+'<div class="asb" style="margin-top:12px"><button type="button" data-czno>Annuler</button></div></div>';
       document.body.appendChild(w);
-      const done = v=>{ w.remove(); res(v); };
+      const done = v=>{ const u = withUntil && $('#czUntil') ? $('#czUntil').value : ''; w.remove(); res(withUntil ? (v ? {cz: v, until: u} : null) : v); };
       w.addEventListener('click', e=>{ const b = e.target.closest('[data-cz]'); if (b) return done(b.dataset.cz); if (e.target === w || e.target.closest('[data-czno]')) done(''); });
     });
   }
