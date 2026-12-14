@@ -3471,7 +3471,7 @@ const PROTO = [
         return '<div style="margin:6px 0;padding:6px 8px;border:1px solid var(--line);border-radius:10px"><div style="font-size:13px">'+DAYL[i.d]+' '+PART_TXT[i.pt]+' · '+esc(i.p.label)+'<br>'+(r0 ? '🔁 Je propose <b>'+esc(dLabel(r0))+'</b> à la place de <b>'+esc(dLabel(id))+'</b>'+(i.rep.length > 1 ? ' <small>(ou '+i.rep.slice(1).map(x=>esc(dLabel(x))).join(', ')+')</small>' : '') : '<i>aucun remplaçant prévu : à pourvoir</i>')+'<br>'+(()=>{ const oth = (wkWho(i.p, i.d, i.pt) || []).filter(x=>x !== id); return oth.length ? '👥 Reste posté(e) : <b>'+oth.map(x=>esc(dLabel(x))).join(', ')+'</b>' : '<span style="color:#c0392b">⚠ <b>La vacation devient vacante</b>'+(r0 ? ' tant que vous ne validez pas de remplaçant' : '')+'</span>'; })()+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
           + (r0 ? bt('data-wkrep', slot+'|'+id+'|'+r0, '✓ Valider '+esc(dLabel(r0)), true) : '')
           + (()=>{ const oth = (wkWho(i.p, i.d, i.pt) || []).filter(x=>x !== id); return oth.length ? bt('data-wkok', slot+'|'+id, '✓ OK pour '+oth.map(x=>esc(dLabel(x))).join(' et '), !r0) : ''; })()
-          + bt('data-wkforce', slot, 'Choisir qui…') + bt('data-wkclose', slot, '🔒 Fermer la vacation') + '</div></div>'; }).join('')+'</div>').join('')+'</div>';
+          + bt('data-wkforce', slot+'|'+id, 'Choisir qui…') + bt('data-wkclose', slot, '🔒 Fermer la vacation') + '</div></div>'; }).join('')+'</div>').join('')+'</div>';
   }
   function wkChefHtml(){
     const cx = chefCtx(), keys = chefRows(), s = semG(key(plStart), 'med'), dis = canWrite ? '' : ' disabled';
@@ -3676,7 +3676,7 @@ const PROTO = [
       else if (v === 'edit') wzTrSub = 'edit';
       else { wzTrSub = ''; wzStep = 2; plStage = 'auto'; }
       renderCompose(); try { window.scrollTo({top: 0}); } catch(err) {} return; }
-    const wcl = e.target.closest('[data-wkclose]'); if (wcl) { const on = wcl.dataset.wkclose === '1'; if (await wkSemSet([], x=>{ if (on) x.done = true; else delete x.done; })) { if (on) { plStage = 'auto'; redoOk = ''; } renderCompose(); notify(on ? 'Planning marqué comme terminé.' : 'Planning rouvert.'); } return; }
+    const wcl = e.target.closest('[data-wkclose="1"],[data-wkclose="0"]'); if (wcl) { const on = wcl.dataset.wkclose === '1'; if (await wkSemSet([], x=>{ if (on) x.done = true; else delete x.done; })) { if (on) { plStage = 'auto'; redoOk = ''; } renderCompose(); notify(on ? 'Planning marqué comme terminé.' : 'Planning rouvert.'); } return; }
     const wk1 = e.target.closest('[data-wkc]'), wka = e.target.closest('[data-wkcall]');
     if (wk1 || wka) { const todo = [];
       if (wk1) { const a = wk1.dataset.wkc.split('|'); todo.push([a[0], Number(a[1]), a[2], !wkEff(a[0], Number(a[1]), a[2])]); }
@@ -4467,11 +4467,11 @@ const PROTO = [
     if (await setDays(id, patch, {resetAbs: true})) notify(dLabel(id)+(on ? ' : indisponibilité retirée.' : (a[0] === 'w' ? ' : indisponible toute la semaine.' : ' : indisponible ce samedi.')));
   }
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-plwk]'); if (!b) return; plDay = Number(b.dataset.plwk); plStage = 'man'; renderCompose(); try { window.scrollTo({top: 0, behavior: 'smooth'}); } catch(err) {} });
-  document.addEventListener('click', e=>{ const b = e.target.closest('[data-wkforce]'); if (!b || !trame) return; if (!canWrite) return notify('Lecture seule : vous ne pouvez pas modifier le planning.', true); plScope = 'once'; openSheet(b.dataset.wkforce); });
+  document.addEventListener('click', e=>{ const b = e.target.closest('[data-wkforce]'); if (!b || !trame) return; if (!canWrite) return notify('Lecture seule : vous ne pouvez pas modifier le planning.', true); plScope = 'once'; const a = b.dataset.wkforce.split('|'); openSheet(a.slice(0, 3).join('|')); if (a[3]) { plSheetRep = a[3]; renderSheet(); } });
   document.addEventListener('click', async e=>{
     const chkMark = async (po, dk, pt, id)=>{ const keep = plStart; plStart = mondayOf(parse(dk)); try { await wkSemSet([], x=>{ x.chk = x.chk || {}; x.chk[po+'|'+dk+'|'+pt+'|'+id] = 1; }); } finally { plStart = keep; } };
     const ok = e.target.closest('[data-wkok]'); if (ok && trame) { if (!canWrite) return notify('Lecture seule : vous ne pouvez pas modifier le planning.', true); plScope = 'once'; const [po, dk, pt, old] = ok.dataset.wkok.split('|'); await plApply(po, dk, pt, whoOf(po, dk, pt).filter(x=>x !== old)); await chkMark(po, dk, pt, old); renderCompose(); return; }
-    const rp = e.target.closest('[data-wkrep]'), cl = e.target.closest('[data-wkclose]'); if ((!rp && !cl) || !trame) return;
+    const rp = e.target.closest('[data-wkrep]'), cl0 = e.target.closest('[data-wkclose]'), cl = cl0 && cl0.dataset.wkclose.includes('|') ? cl0 : null; if ((!rp && !cl) || !trame) return;
     if (!canWrite) return notify('Lecture seule : vous ne pouvez pas modifier le planning.', true);
     plScope = 'once';
     if (rp) { const [po, dk, pt, old, nw] = rp.dataset.wkrep.split('|'); const cur = whoOf(po, dk, pt).filter(x=>x !== old); await plApply(po, dk, pt, cur.includes(nw) ? cur : cur.concat(nw), nw); await chkMark(po, dk, pt, old); renderCompose(); return; }
@@ -4481,13 +4481,23 @@ const PROTO = [
   $('#plDays').addEventListener('click', plDayClick);
   $('#plGrid') && $('#plGrid').addEventListener('click', e=>{ if (e.target.closest('.plast')) plDayClick(e); const u = e.target.closest('[data-plun]'); if (u) plToggleUn(u.dataset.plun); if (e.target.closest('[data-astmiss]')) openMiss(false); });
   $('#plGrid') && $('#plGrid').addEventListener('toggle', e=>{ if (e.target.classList && e.target.classList.contains('plun')) plUnOpen = e.target.open; }, true);
-  function openSheet(slot){ plSheet = slot; $('#plSheet').hidden = false; $('#plShQ').value = ''; renderSheet(); setTimeout(()=>{ try { $('#plShQ').focus(); } catch(e) {} }, 60); }
-  function closeSheet(){ plSheet = null; $('#plSheet').hidden = true; renderCompose(); }
+  let plSheetRep = null;   /* « Choisir qui… » depuis une indisponibilité : la personne choisie remplace l'absent(e) */
+  async function wkChk(po, dk, pt, id){ const keep = plStart; plStart = mondayOf(parse(dk)); try { await wkSemSet([], x=>{ x.chk = x.chk || {}; x.chk[po+'|'+dk+'|'+pt+'|'+id] = 1; }); } finally { plStart = keep; } }
+  async function plRepPick(id){
+    const a = plSheet.split('|'), old = plSheetRep, cur = whoOf(a[0],a[1],a[2]).filter(x=>x !== old);
+    const ok = await plApply(a[0], a[1], a[2], cur.includes(id) ? cur : cur.concat(id), cur.includes(id) ? null : id);
+    if (ok !== true) return;   /* non enregistré (doublon à confirmer, bloc…) */
+    await wkChk(a[0], a[1], a[2], old);
+    notify(dLabel(id)+' remplace '+dLabel(old)+' · '+postName(a[0], a[1])+', '+fmtShort.format(parse(a[1]))+' '+PART_TXT[a[2]]+'.');
+    closeSheet();
+  }
+  function openSheet(slot){ plSheetRep = null; plSheet = slot; $('#plSheet').hidden = false; $('#plShQ').value = ''; renderSheet(); setTimeout(()=>{ try { $('#plShQ').focus(); } catch(e) {} }, 60); }
+  function closeSheet(){ plSheet = null; plSheetRep = null; $('#plSheet').hidden = true; renderCompose(); }
   function renderSheet(){
     if (!plSheet) return;
     const a = plSheet.split('|'), p = findPost(a[0]); if (!p) return closeSheet();
     $('#plShT').textContent = postName(a[0], a[1]);
-    $('#plShS').textContent = fmtLong.format(parse(a[1]))+' · '+(p.journee ? 'journée' : isSam(p) ? 'astreinte' : PART_TXT[a[2]])+(plScope === 'always' ? ' · chaque semaine' : ' · cette date seulement');
+    $('#plShS').textContent = fmtLong.format(parse(a[1]))+' · '+(p.journee ? 'journée' : isSam(p) ? 'astreinte' : PART_TXT[a[2]])+(plScope === 'always' ? ' · chaque semaine' : ' · cette date seulement')+(plSheetRep ? ' · choisis qui remplace '+dLabel(plSheetRep) : '');
     const cur = whoOf(a[0],a[1],a[2]), q = plNorm($('#plShQ').value);
     const docs = grpDocs().filter(d=>!q || plNorm(d.label).includes(q));
     const rawQ = $('#plShQ').value.trim(), exact = sortedDocs().some(d=>plNorm(d.label) === q);
@@ -4516,6 +4526,7 @@ const PROTO = [
     const q = plNorm($('#plShQ').value); if (!q || !plSheet) return;
     const m = grpDocs().filter(d=>plNorm(d.label) === q); const d = m[0] || grpDocs().filter(d=>plNorm(d.label).startsWith(q))[0];
     if (!d) { plCreateAndAdd($('#plShQ').value.trim()); return; }
+    if (plSheetRep && d.id !== plSheetRep) { $('#plShQ').value = ''; return plRepPick(d.id); }
     const a = plSheet.split('|'), cur = whoOf(a[0],a[1],a[2]);
     if (!cur.includes(d.id)) { cur.push(d.id); plApply(a[0],a[1],a[2],cur,d.id); }
     $('#plShQ').value = ''; renderSheet();
@@ -4533,6 +4544,7 @@ const PROTO = [
     const nw = e.target.closest('[data-plnew]'); if (nw) return plCreateAndAdd(nw.dataset.plnew);
     const b = e.target.closest('[data-pld]'); if (!b || !plSheet) return;
     const a = plSheet.split('|'), id = b.dataset.pld, cur = whoOf(a[0],a[1],a[2]), on = cur.includes(id);
+    if (plSheetRep && id !== plSheetRep) return plRepPick(id);
     const g0 = plGrp; if (g0) plGrp = isIntId(id) ? 'interne' : (g0 === 'interne' ? 'medecin' : g0);
     Promise.resolve(plApply(a[0],a[1],a[2], on ? cur.filter(x=>x !== id) : cur.concat([id]), on ? null : id)).finally(()=>{ plGrp = g0; });
   });
@@ -6695,6 +6707,7 @@ const PROTO = [
     const r = added ? reasonFor(added, date, part) : '';
     if (r) notify('⚠ '+dLabel(added)+' n’est pas disponible : '+r+', '+fmtShort.format(parse(date))+' '+PART_TXT[part]+'.', true);
     else notify(okMsg || 'Vacation modifiée.');
+    return true;
   }
   async function revertSlot(poste, date, part){
     let ok = true;
