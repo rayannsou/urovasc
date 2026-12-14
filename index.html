@@ -1400,6 +1400,8 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
 :root[data-theme=dark] .cz-cf{background:#5a4318;color:#ffe9c7}:root[data-theme=dark] .cz-reu{background:#3f3466;color:#e6dcff}
 .trsave{margin:8px 0 10px;padding:10px 12px;border:1px solid var(--line,#d9e0e3);border-radius:12px;background:var(--accent-soft,#eef3f1)}.trsave .astbtn.go{width:auto}
 .unfal{border-color:#e0a23a}.unfal small{color:var(--muted)}
+.confminis{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.confmini{min-height:30px;padding:3px 10px;border-radius:999px;border:1px solid #3E8F63;background:#E4F4EA;color:#1E7B4B;font-weight:700;font-size:12.5px}.confmini small{font-weight:500;opacity:.8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .confmini{background:#173325;color:#7FD6A3}}:root[data-theme=dark] .confmini{background:#173325;color:#7FD6A3}
 </style>
 <script>
 (function(){try{
@@ -2101,10 +2103,14 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
     const bl = 'Date butoir '+BUT_KIND[bkind], grps = [];
     cms.forEach(m=>{ const dl = butDl(me, bkind, m) || '', lk = !!butLocked(me, m+'-01', bkind), g = grps[grps.length-1];
       if (g && g.dl === dl && g.lk === lk) g.ms.push(m); else grps.push({dl, lk, ms: [m]}); });
-    $('#confBox').innerHTML = grps.map(g=>{ const ms = g.ms, on = ms.every(m=>!!(doc.conf && doc.conf[m])), dl = g.dl, lk = g.lk,
+    const confItems = grps.map(g=>{ const ms = g.ms, on = ms.every(m=>!!(doc.conf && doc.conf[m])), dl = g.dl, lk = g.lk,
         lbl = ms.length > 1 ? monthLbl(ms[0])+' à '+monthLbl(ms[ms.length-1]) : monthLbl(ms[0]),
         dlh = dl ? '<em class="butdl'+(lk ? ' lock' : '')+'">'+(lk ? '🔒 Verrouillé depuis le ' : '⏳ '+bl+' : ')+esc(butFmt(dl))+'</em>' : isButAdmin() ? '<em class="butdl">⏳ '+bl+' : non fixée · <u data-butgo="1" role="button" tabindex="0">Régler la date ›</u></em>' : '<em class="butdl" style="opacity:.7">⏳ '+bl+' : non fixée</em>';
-      return butBanners(ms.length > 1 ? [ms[0]] : ms) + '<button type="button" class="confbtn'+(on ? ' on' : '')+'" data-conf="'+ms.join(',')+'"'+(canWrite ? '' : ' disabled')+'>'+(on ? '✓ Indisponibilités de '+esc(lbl)+' renseignées <small>Toucher pour annuler</small>' : 'J’ai renseigné mes indisponibilités de '+esc(lbl)+' <small>Toucher quand vous avez terminé (même si aucune)</small>')+dlh+'</button>'; }).join('');
+      /* déjà renseigné (vert) : petite pastille, regroupée en une ligne */
+      if (on) return {mini: '<button type="button" class="confmini" data-conf="'+ms.join(',')+'"'+(canWrite ? '' : ' disabled')+' title="Indisponibilités renseignées · toucher pour annuler">✓ '+esc(lbl)+(lk ? ' 🔒' : dl ? ' <small>⏳ '+esc(butFmt(dl))+'</small>' : '')+'</button>'};
+      return butBanners(ms.length > 1 ? [ms[0]] : ms) + '<button type="button" class="confbtn" data-conf="'+ms.join(',')+'"'+(canWrite ? '' : ' disabled')+'>J’ai renseigné mes indisponibilités de '+esc(lbl)+' <small>Toucher quand vous avez terminé (même si aucune)</small>'+dlh+'</button>'; });
+    $('#confBox').innerHTML = (()=>{ const minis = confItems.filter(x=>typeof x === 'object').map(x=>x.mini), rest = confItems.filter(x=>typeof x === 'string');
+      return (minis.length ? '<div class="confminis"><span class="hint" style="margin:0">Renseignées :</span>'+minis.join('')+'</div>' : '') + rest.join(''); })();
   }
 
   let wkOff = 0;
