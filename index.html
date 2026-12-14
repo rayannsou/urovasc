@@ -4527,7 +4527,12 @@ const PROTO = [
     /* seniors libres : « Off » seulement si off non mobilisable (tableau des chefs), sinon « Mobilisable » */
     let rrS = null; try { if (dw <= 4 && !isIntId(cur[0] || '') && plGrp !== 'interne') { const cs = effCase(a[0], a[1], dw, a[2]); rrS = chefSlot(chefCtx(), p, a[1], dw, a[2], cs && Array.isArray(cs.rot) ? cs.rot : null); } } catch(e) { rrS = null; }
     const isOff = id => !!(rrS && rrS.ban.has(id));
-    const freeTxt = id => isIntId(id) || !rrS ? '💤 Off' : isOff(id) ? '⛔ Off (non mobilisable)' : '🟢 Mobilisable';
+    const offWhy = id => { try { const cx = chefCtx(), x = Object.keys(cx.who).find(z=>cx.who[z] === id); if (!x) return '';
+        const r = CHEF_MOIS_OFF.find(r=>r.who === x && r.dow === dw && nthOk(r.nth, a[1])); if (r) return 'règle du mois : off le '+NTH(r.nth)+' '+DAYL[r.dow];
+        const v = wkStOf(id, a[1], dw, a[2]); if (v === 'h') return 'cette semaine';
+        if (CHEF_SEUL[x]) return 'ne travaille que sur certaines vacations';
+      } catch(e) {} return ''; };
+    const freeTxt = id => { if (isIntId(id) || !rrS) return '💤 Off'; if (!isOff(id)) return '🟢 Mobilisable'; const w = offWhy(id); return '⛔ Off (non mobilisable'+(w ? ' · '+w : '')+')'; };
     const whereTxt = (id, r) => dw > 4 ? '' : (where[id] ? '📍 '+where[id].join(' · ') : (r ? '' : freeTxt(id)));
     const rank = id => cur.includes(id) ? 0 : reasonFor(id, a[1], a[2]) ? 4 : dw > 4 ? 1 : where[id] ? 2 : (rrS && !isIntId(id) && isOff(id)) ? 3 : 1;
     const docsS = docs.map((d, ix)=>({d, ix, r: rank(d.id)})).sort((x, y)=>x.r - y.r || x.ix - y.ix).map(x=>x.d);
