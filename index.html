@@ -1900,7 +1900,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'cb1e65e752';
+  const BUILD = '117b657e39';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -6086,7 +6086,7 @@ const PROTO = [
         L += '<div class="prow pabs"><details class="absd"'+(window.__absOpen ? ' open' : '')+' ontoggle="window.__absOpen=this.open"><summary class="pname">Absences <b class="acn">'+nAb+'</b></summary>';
         ab.forEach(x=>{
           const cs = ABS_CATS.filter(c=>x.g[c]);
-          L += '<div class="pcell"><span class="pp">'+(x.part === 'M' ? 'Matin' : 'Après-midi')+'</span><span class="pw">'+(cs.length ? cs.map(c=>(admOff ? '<button type="button" class="cat catbtn" data-offadd="'+dk+'|'+x.part+'" data-offcat0="'+esc(c)+'" title="Ajouter quelqu’un en '+esc(c)+'">'+esc(c)+' ＋</button>' : '<span class="cat">'+esc(c)+'</span>')+x.g[c].map(id=>admOff ? '<button type="button" class="ch offrm'+(id === me ? ' me' : '')+'"'+chipSty(id, '')+' data-absrm="'+esc(id)+'|'+dk+'|'+x.part+'" title="Toucher pour retirer">'+esc(dLabel(id))+' ✕</button>' : '<span class="ch'+(id === me ? ' me' : '')+'"'+chipSty(id, '')+'>'+esc(dLabel(id))+'</span>').join('')).join('') : '<span class="muted">—</span>')+(admOff ? '<button type="button" class="cat catbtn" data-offadd="'+dk+'|'+x.part+'" data-offcat0="Off">＋ Ajouter un Off</button>' : '')+'</span></div>';
+          L += '<div class="pcell"><span class="pp">'+(x.part === 'M' ? 'Matin' : 'Après-midi')+'</span><span class="pw">'+(cs.length ? cs.map(c=>('<span class="cat">'+esc(c)+'</span>')+x.g[c].map(id=>admOff ? '<button type="button" class="ch offrm'+(id === me ? ' me' : '')+'"'+chipSty(id, '')+' data-absrm="'+esc(id)+'|'+dk+'|'+x.part+'" title="Toucher pour retirer">'+esc(dLabel(id))+' ✕</button>' : '<span class="ch'+(id === me ? ' me' : '')+'"'+chipSty(id, '')+'>'+esc(dLabel(id))+'</span>').join('')).join('') : '<span class="muted">—</span>')+(admOff ? '<button type="button" class="cat catbtn" data-offadd="'+dk+'|'+x.part+'" data-offcat0="Off">＋ Ajouter une absence</button>' : '')+'</span></div>';
         });
         L += '</details></div>';
       }
