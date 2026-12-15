@@ -3016,7 +3016,28 @@ const PROTO = [
     document.querySelectorAll('[data-edit]').forEach(el=>{ el.disabled = !canWrite || !db; });
   }
 
+  /* widget iPhone : mes vacations des 3 prochaines semaines, écrites dans widget/<prénom> (lu par le widget, sans calcul) */
+  let wfLast = ''; try { wfLast = localStorage.getItem('planning-wfeed') || ''; } catch(e) {}
+  let wfTimer = 0;
+  function widgetFeed(){
+    clearTimeout(wfTimer);
+    wfTimer = setTimeout(()=>{ try {
+      if (!db || !canWrite || !loaded || !trame || !me || !doctors[me] || window.SEC) return;
+      const doc = doctors[me], H = getHours(), days = {}, now = new Date();
+      for (let i = -1; i < 21; i++) { const d = addDays(now, i), kk = key(d), inf = dayInfo(doc, kk), o = {};
+        PARTS.forEach(part=>{ const vs = dayVacs(me, kk).filter(v=>v.part === part), st = inf[part];
+          if (vs.length) o[part] = {t: vs.map(v=>postName(v.poste, kk)).join(' + '), c: posteColor(vs[0].poste), w: vs.map(v=>v.ou ? 'À confirmer : '+v.who.map(dLabel).join(' ou ') : (withTxt(v, true) || 'Seul(e) sur ce poste')).join(' · ')};
+          else if (st) o[part] = {s: inf.ferie ? 'Férié' : st === 'G' ? 'De garde' : st === 'R' ? 'Repos de garde' : st === 'A' ? 'Astreinte' : absCause(doc, kk, part)};
+        });
+        if (o.M || o.AM) days[kk] = o; }
+      const payload = JSON.stringify({v: 1, name: dLabel(me), interne: isIntId(me), h: {M: H.hM1+'–'+H.hM2, AM: H.hA1+'–'+H.hA2}, days});
+      const id = plNorm(dLabel(me)).replace(/[^a-z0-9]+/g, '-'), sig = id+'|'+payload;
+      if (sig === wfLast) return;
+      db.doc('widget/'+id).set({json: payload, at: Date.now()}).then(()=>{ wfLast = sig; try { localStorage.setItem('planning-wfeed', sig); } catch(e) {} }).catch(()=>{});
+    } catch(e) {} }, 2500);
+  }
   function renderAll(){
+    widgetFeed();
     renderRenMe(); renderBut(); renderAnnu(); renderCours(); annPopup(); rapPopup(); { const it = !!me && isIntId(me); ['#protoCard','#livretCard'].forEach(q=>{ const el = $(q); if (el) el.hidden = !it; }); { const ch = $('#chefCard'); if (ch) ch.hidden = !isRim(); const pc = $('#pubCard'); if (pc) pc.hidden = !isRim(); renderPub(); } } if (!protoDone) { protoDone = true; renderProto(); } renderAdminTabs(); renderHist(); renderAdm(); try { renderPres(); } catch(e) {} if ($('#statFold') && $('#statFold').open) renderStats(); else if ($('#statCard')) $('#statCard').hidden = !(isRim() && trame); { const fm = $('#fMp'); if (fm && !me) fm.open = true; } renderHello(); renderPostes(); renderPicker(); renderTrameCfg(); renderNotice(); renderMe(); renderToday(); renderTeam(); renderManage(); renderSwaps(); renderBadge(); renderSwapForm(); renderGLabel(); renderTrame(); renderConflicts(); applyRO();
   }
 
