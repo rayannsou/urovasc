@@ -1900,7 +1900,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = '939cf8dfe1';
+  const BUILD = '1428306b03';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -2089,6 +2089,9 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
     document.querySelectorAll('[data-inmode]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.inmode === inMode)));
     $('#iwJump').closest('.f').hidden = inMode === 'sat';
     { const pf = $('#period'); if (pf) pf.hidden = inMode === 'sat'; }
+    /* numérotation suivie des rubriques visibles (1, 2, 3… sans trou quand « Vos congés » est caché en astreinte) */
+    { let n = 0; ['#inFold1','#inFold2','#inFold3','#inFold4'].forEach(sel=>{ const d = $(sel), sm = d && d.querySelector('summary'); if (!sm) return; const card = d.closest('.card') || d;
+        const vis = !card.hidden && !d.hidden && !card.closest('[hidden]'); if (!sm.dataset.lab) sm.dataset.lab = sm.textContent.replace(/^\d+\)\s*/, ''); if (vis) sm.textContent = (++n)+') '+sm.dataset.lab; }); }
     const IND = {J:'Indisponible toute la journée', M:'Indisponible le matin', AM:"Indisponible l'après-midi"};
     const optsSat = own => { const b = [['','Disponible'],['J','Indisponible']]; if (own === 'M' || own === 'AM' || own === 'G') b.push([own, own === 'G' ? 'De garde · Off le lendemain' : own === 'M' ? 'Indisponible le matin' : "Indisponible l'après-midi"]); if (own === 'S') b.push(['S','Demande spécifique de ce jour']); b.push(['SW','Je veux l’astreinte ce jour'],['SA','Je préfère l’éviter']); return b; };
     const opts = [['','Disponible'],['J',IND.J],['M',IND.M],['AM',IND.AM],['G','De garde · Off le lendemain']];
