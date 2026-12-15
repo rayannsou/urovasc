@@ -920,6 +920,8 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
         <div class="col full">
           <div class="card">
             <details class="cardfold" id="inFold1"><summary>1) Vos indisponibilités / off</summary>
+            <div class="exfmt myvw" role="tablist" aria-label="Indisponibilités"><button type="button" data-myvw="edit" aria-pressed="true">✏️ Saisir</button><button type="button" data-myvw="list" aria-pressed="false">📋 Mes indispos posées</button></div>
+            <div id="mySaisie">
             <div class="weekbar">
               <button type="button" id="iwPrev" aria-label="Semaine précédente">‹</button>
               <h2 id="iwLabel"></h2>
@@ -927,12 +929,13 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
               <button type="button" id="iwToday" class="ghost">Cette semaine</button>
             </div>
             <div class="f jump"><label for="iwJump">Aller à une date</label><input type="date" id="iwJump"></div>
-            <details class="mycal" id="myCalD"><summary>📋 Mes absences (liste et calendrier)</summary><div id="myCal"></div></details>
             <div id="myDays" class="myweek"></div>
             <ul class="legend">
               <li>Choisissez votre statut pour chaque jour dans le menu déroulant</li>
               <li><span class="st st-r">Repos de garde</span>posé tout seul le lendemain d'une garde</li>
             </ul>
+            </div>
+            <details class="mycal" id="myCalD" hidden><summary>📋 Mes absences</summary><div id="myCal"></div></details>
             </details>
           </div>
           <form id="period" class="card">
@@ -1414,6 +1417,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
 .chsec{margin-top:10px}.chsec>summary{font-weight:700}
 .annuf>summary{font-weight:700;padding:8px 0}
 .annby{opacity:.75;font-weight:400}
+.myvw{margin:4px 0 12px}.myvw button{min-height:40px}#myCalD:not([hidden]){border:0;padding:0}#myCalD>summary{display:none}
 </style>
 <script>
 (function(){try{
@@ -1895,7 +1899,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'a24106ea39';
+  const BUILD = 'e33a19d49c';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -5232,10 +5236,15 @@ const PROTO = [
     box.innerHTML = '<p class="aststat" style="margin:6px 0 4px"><b>📋 Mes absences</b></p>'+list+'<p class="aststat" style="margin:14px 0 4px"><b>🗓 Calendrier</b></p><div class="mcnav"><button type="button" class="ghost" data-mcm="-1" aria-label="Mois précédents">‹</button><span class="hint" style="margin:0">Touchez un jour pour le modifier</span><button type="button" class="ghost" data-mcm="1" aria-label="Mois suivants">›</button></div><div class="mcms">'+month(0)+month(1)+'</div>';
   }
   $('#myCalD').addEventListener('toggle', renderMyCal);
+  /* « Saisir » ou « Mes indispos posées » : deux vues séparées */
+  let myVw = 'edit';
+  function setMyVw(v){ myVw = v; document.querySelectorAll('[data-myvw]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.myvw === v)));
+    $('#mySaisie').hidden = v !== 'edit'; $('#myCalD').hidden = v !== 'list'; if (v === 'list') { $('#myCalD').open = true; renderMyCal(); } }
+  document.querySelector('.myvw').addEventListener('click', e=>{ const b = e.target.closest('[data-myvw]'); if (b) setMyVw(b.dataset.myvw); });
   $('#myCal').addEventListener('change', e=>{ if (e.target.id === 'mcF') { myCalF = e.target.value; renderMyCal(); } });
   $('#myCal').addEventListener('click', e=>{
     const m = e.target.closest('[data-mcm]'); if (m) { myCalM += Number(m.dataset.mcm); renderMyCal(); return; }
-    const g = e.target.closest('[data-mcgo]'); if (g) { const d = parse(g.dataset.mcgo); myWeek = mondayOf(d); renderMe(); try { const r = document.getElementById('ds-'+g.dataset.mcgo); if (r) { r.scrollIntoView({block: 'center', behavior: 'smooth'}); r.focus(); } } catch(err) {} }
+    const g = e.target.closest('[data-mcgo]'); if (g) { const d = parse(g.dataset.mcgo); myWeek = mondayOf(d); setMyVw('edit'); renderMe(); try { const r = document.getElementById('ds-'+g.dataset.mcgo); if (r) { r.scrollIntoView({block: 'center', behavior: 'smooth'}); r.focus(); } } catch(err) {} }
   });
   function moveMyWeek(n){ myWeek = n === 0 ? mondayOf(new Date()) : addDays(myWeek, 7*n); renderMe(); }
   $('#mwPrev').addEventListener('click',()=>moveMyWeek(-1));
