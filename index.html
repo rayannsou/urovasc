@@ -1895,7 +1895,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'f58509619d';
+  const BUILD = '0ffcd0cd95';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -8217,7 +8217,7 @@ const PROTO = [
   let cours = {};
   function renderCours(){
     const c = $('#coursCard'); if (!c) return;
-    const it = !!me && isIntId(me); c.hidden = !(it || isRim());
+    c.hidden = true; return;   /* rubrique « Cours » retirée des réglages */
     const add = $('#coursAdd'); if (add) add.hidden = !isRim();
     const l = Object.keys(cours).map(id=>Object.assign({id}, cours[id])).sort((a,b)=>(b.d || 0) - (a.d || 0));
     $('#coursBody').innerHTML = l.length ? l.map(x=>'<div class="butreq"><span><b>'+esc(x.t)+'</b><br><small>'+esc(new Date(x.d || 0).toLocaleDateString('fr-FR'))+'</small></span><span style="display:flex;gap:6px"><button type="button" class="primary" data-coopen="'+esc(x.id)+'">Ouvrir</button>'+(isRim() ? '<button type="button" class="ghost" data-codel="'+esc(x.id)+'" aria-label="Supprimer">🗑</button>' : '')+'</span></div>').join('') : '<p class="hint">Aucun cours pour le moment.</p>';
@@ -8275,7 +8275,6 @@ const PROTO = [
   const SET_GRPS = [
     {id:'compte', ic:'👤', bg:'#3B82F6', t:'Mon compte', sub:'Profil, apparence, calendrier, rappels, administrateurs', sel:['#fMp','#fApp','#instBtn','#remCard','#fCal','#admCard']},
     {id:'planning', ic:'🗓', bg:'#F97316', t:'Planning', sub:'Trame, planning du mois, import, export', sel:['#pubCard','#trameCfg','#creerCard','#rstCard','#impSlotR','#exportCard']},
-    {id:'cours', ic:'🎓', bg:'#F59E0B', t:'Cours', sub:'Cours et supports pour les internes', sel:['#coursCard']},
     {id:'annuaire', ic:'📞', bg:'#8B5CF6', t:'Annuaire', sub:'Numéros utiles du service', sel:['#annuCard']},
     {id:'protocoles', ic:'📋', bg:'#14B8A6', t:'Protocoles', sub:'Scanner, IRM, UCR, échographie', sel:['#protoCard']},
     {id:'livret', ic:'📘', bg:'#0EA5E9', t:'Livret de l’interne', sub:'Livret d’accueil, semestre nov. 2026 – mai 2027', sel:['#livretCard']},
