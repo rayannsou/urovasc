@@ -1895,7 +1895,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'c26c31b88e';
+  const BUILD = 'f58509619d';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -2397,6 +2397,8 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
       + '<label id="anEw"'+(x && Number(x.r) ? '' : ' hidden')+'>Jusqu’au (facultatif)<input type="date" id="anE" value="'+esc(x && x.e ? x.e : '')+'"></label>'
       + '<label>Pour<select id="anG"><option value="">Tout le monde</option><option value="sen"'+(x && x.g === 'sen' ? ' selected' : '')+'>Seniors</option><option value="int"'+(x && x.g === 'int' ? ' selected' : '')+'>Internes</option></select></label>'
       + '<label>🎤 Présentateurs (internes qui s’inscrivent eux-mêmes)<select id="anP">'+[0,1,2,3,4].map(n=>'<option value="'+n+'"'+((x ? Math.max(0, Number(x.p) || 0) : 0) === n ? ' selected' : '')+'>'+(n ? n+' présentateur'+(n > 1 ? 's' : '')+' maximum' : 'Aucun (pas d’inscription)')+'</option>').join('')+'</select></label>'
+      + (()=>{ const cur = (x && x.by) || (me && doctors[me] ? dLabel(me) : ''), names = [...new Set(sortedDocs().map(d=>dLabel(d.id)).concat(cur ? [cur] : []))].sort((a,b)=>a.localeCompare(b, 'fr'));
+          return '<label>Mise par<select id="anBy"><option value="">—</option>'+names.map(n=>'<option'+(n === cur ? ' selected' : '')+'>'+esc(n)+'</option>').join('')+'</select></label>'; })()
       + '<p class="codeerr" id="anErr" hidden></p><div class="asb"><button type="button" class="primary" data-anok>Enregistrer</button>'+(x ? '<button type="button" class="ghost" data-andel>Supprimer</button>' : '')+'<button type="button" class="ghost" data-anno>Annuler</button></div></div>';
     document.body.appendChild(w);
     const err = m=>{ const e = w.querySelector('#anErr'); e.textContent = m; e.hidden = false; };
@@ -2416,8 +2418,8 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
         if (!d) return err('Choisissez une date.');
         if (a && b && b <= a) return err('L’heure de fin doit être après l’heure de début.');
         if (en && en < d) return err('La date de fin de répétition doit être après la première date.');
-        const who = me && doctors[me] ? dLabel(me) : '';   /* qui a mis l'annonce (et qui l'a modifiée en dernier) */
-        save(Object.assign({d, a: a || '', b: b || '', t, g, r, e: en || '', p: Number(w.querySelector('#anP').value) || 0, by: (x && x.by) || who}, x && x.by && who && who !== x.by ? {mod: who} : {}));
+        const who = me && doctors[me] ? dLabel(me) : '', by = (w.querySelector('#anBy') || {}).value || (x && x.by) || who;   /* qui a mis l'annonce (choisi dans « Mise par »), et qui l'a modifiée en dernier */
+        save(Object.assign({d, a: a || '', b: b || '', t, g, r, e: en || '', p: Number(w.querySelector('#anP').value) || 0, by}, x && who && who !== by ? {mod: who} : {}));
       }
     });
     setTimeout(()=>{ try { w.querySelector('#anT').focus(); } catch(e) {} }, 50);
