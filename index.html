@@ -1900,7 +1900,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = '1fa3f084c0';
+  const BUILD = '633dca8aaa';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -1993,7 +1993,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
     }).join('');
   }
   /* menus repliables : on garde ouverts ceux que la personne a ouverts, d'un rendu à l'autre */
-  const SEC_OPEN = new Set();
+  const SEC_OPEN = new Set(['wkfaire']);   /* « À faire » ouvert au départ */
   document.addEventListener('toggle', e=>{ const d = e.target; if (d && d.dataset && d.dataset.sec) { if (d.open) SEC_OPEN.add(d.dataset.sec); else SEC_OPEN.delete(d.dataset.sec); } }, true);
   function renderBut(){
     const card = $('#butCard'); if (!card) return;
@@ -3313,7 +3313,11 @@ const PROTO = [
   }
   function wkWeekSt(start){ if (!trame) return {f:0,n:0,st:'todo'}; const x = trame.sem && trame.sem[key(start)], g = x && x[plGrp === 'interne' ? 'int' : 'med']; let f = 0, n = 0; for (let i = 0; i < 5; i++) { const r = dayFill(addDays(start, i), i); f += r.f; n += r.n; } const st = (g && g.done) || (n > 0 && f === n) ? 'done' : f > 0 ? 'part' : 'todo'; return {f, n, st}; }
   function wkFirstTodo(){ let d = mondayOf(new Date()); for (let i = 0; i < 26; i++, d = addDays(d, 7)) if (wkWeekSt(d).st !== 'done') return d; return mondayOf(new Date()); }
-  function wkGlobalHtml(){ let d = mondayOf(new Date()), h = ''; const g = plGrp === 'interne' ? 'i' : 's'; for (let i = 0, nt = 0; i < 20 && (i < 9 || nt < 2); i++, d = addDays(d, 7)) { const o = wkWeekSt(d); if (i >= 9 && o.st !== 'done') nt++; const k = key(d), ic = o.st === 'done' ? '✅' : o.st === 'part' ? '🟡' : '⬜', tx = o.st === 'done' ? 'fait' : o.st === 'part' ? o.f+'/'+o.n+' pourvues' : 'à faire', hid = !!(pubDoc[k] && pubDoc[k][g]); h += '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:stretch;flex-wrap:wrap"><button type="button" class="astbtn" data-wkopen="'+k+'" style="flex:1;display:flex;justify-content:space-between;align-items:center;margin:0;padding:8px 12px;text-align:left"><span>'+ic+' Semaine du '+esc(fmtDM.format(d))+'</span><small style="opacity:.75">'+tx+'</small></button>'+(isRim() && o.st !== 'todo' ? '<button type="button" class="'+(hid ? 'ghost' : 'primary')+'" data-pub="'+k+'|'+g+'" style="padding:4px 10px;min-height:0;font-size:12px;white-space:nowrap">'+(hid ? '🚫 Non publié' : '📢 Publié')+'</button>' : '')+(o.st === 'part' && canWrite ? '<button type="button" class="astbtn" data-wkdone="'+k+'" style="flex-basis:100%;margin:0;padding:6px 12px">✅ Passer en « fait » (même incomplet)</button>' : '')+'</div>'; } return '<p class="aststat" style="margin-top:14px"><b>Vue d’ensemble des semaines</b></p><p class="hint" style="margin:0 0 6px">✅ fait · 🟡 incomplet · ⬜ pas encore créé. Touchez une semaine pour l’ouvrir, ou le bouton à droite pour publier / dépublier.</p>'+h; }
+  function wkGlobalHtml(){ let d = mondayOf(new Date()), h = '', hd = '', nd = 0, nf = 0; const g = plGrp === 'interne' ? 'i' : 's'; for (let i = 0, nt = 0; i < 20 && (i < 9 || nt < 2); i++, d = addDays(d, 7)) { const o = wkWeekSt(d); if (i >= 9 && o.st !== 'done') nt++; const k = key(d), ic = o.st === 'done' ? '✅' : o.st === 'part' ? '🟡' : '⬜', tx = o.st === 'done' ? 'fait' : o.st === 'part' ? o.f+'/'+o.n+' pourvues' : 'à faire', hid = !!(pubDoc[k] && pubDoc[k][g]); const row = '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:stretch;flex-wrap:wrap"><button type="button" class="astbtn" data-wkopen="'+k+'" style="flex:1;display:flex;justify-content:space-between;align-items:center;margin:0;padding:8px 12px;text-align:left"><span>'+ic+' Semaine du '+esc(fmtDM.format(d))+'</span><small style="opacity:.75">'+tx+'</small></button>'+(isRim() && o.st !== 'todo' ? '<button type="button" class="'+(hid ? 'ghost' : 'primary')+'" data-pub="'+k+'|'+g+'" style="padding:4px 10px;min-height:0;font-size:12px;white-space:nowrap">'+(hid ? '🚫 Non publié' : '📢 Publié')+'</button>' : '')+(o.st === 'part' && canWrite ? '<button type="button" class="astbtn" data-wkdone="'+k+'" style="flex-basis:100%;margin:0;padding:6px 12px">✅ Passer en « fait » (même incomplet)</button>' : '')+'</div>'; if (o.st === 'done') { hd += row; nd++; } else { h += row; nf++; } }
+    /* à faire d'abord (ouvert), ce qui est fait replié */
+    const fold = (id, t, n, body, open) => n ? '<details class="butmore" data-sec="'+id+'"'+(open || SEC_OPEN.has(id) ? ' open' : '')+' style="margin:6px 0"><summary><b>'+t+'</b> <small>('+n+')</small></summary><div style="margin-top:6px">'+body+'</div></details>' : '';
+    return '<p class="aststat" style="margin-top:14px"><b>Vue d’ensemble des semaines</b></p><p class="hint" style="margin:0 0 6px">Touchez une semaine pour l’ouvrir, ou le bouton à droite pour publier / dépublier.</p>'
+      + fold('wkfaire', '🟡 À faire', nf, h, false) + fold('wkfait', '✅ Fait', nd, hd, false); }
   let redoOk = '', delAsk = false;
   async function plWeekDel(){
     if (!trame || !db) return notify('Les postes du service ne sont pas encore chargés.', true);
