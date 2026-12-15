@@ -1894,17 +1894,20 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'e3dd7d77c2';
-  let updShown = false;
+  const BUILD = 'a8f3e7a59f';
+  let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
     try {
       const r = await fetch(location.pathname+'?_='+Date.now(), {cache: 'no-store'}); if (!r.ok) return;
-      const m = (await r.text()).match(/const BUILD = '([0-9a-f]{8,})'/);
-      if (!m || m[1] === BUILD) return;
+      const txt = await r.text(), m = txt.match(/const BUILD = '([0-9a-f]{8,})'/);
+      /* filet de sécurité : si l'identifiant n'a pas changé, on compare aussi le contenu de la page à celui vu au premier contrôle */
+      let h = 0; for (let i = 0; i < txt.length; i++) h = (h * 31 + txt.charCodeAt(i)) | 0;
+      if (pageSig === null) pageSig = h;
+      if (!m || (m[1] === BUILD && h === pageSig)) return;
       updShown = true; const b = document.createElement('div'); b.className = 'updbar'; b.setAttribute('role', 'status');
       b.innerHTML = '<span>🔄 Nouvelle version disponible</span><button type="button">Recharger</button><button type="button" class="x" aria-label="Plus tard">✕</button>';
-      b.querySelector('button').addEventListener('click', ()=>{ location.replace(location.pathname+'?v='+m[1]); });
+      b.querySelector('button').addEventListener('click', ()=>{ location.replace(location.pathname+'?v='+(m[1] !== BUILD ? m[1] : (h >>> 0).toString(16))); });
       b.querySelector('.x').addEventListener('click', ()=>b.remove());
       document.body.appendChild(b);
     } catch(e) {}
