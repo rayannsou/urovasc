@@ -1895,7 +1895,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = '1b734cd559';
+  const BUILD = 'a24106ea39';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -2004,7 +2004,8 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
     const todayK = key(new Date()), dOf = m => ((butoir.d[gk]) || {})[m] || '';
     const rowB = m => '<label class="butrow"><span>'+esc(monthLbl(m))+'</span><input type="date" data-butm="'+m+'" value="'+esc(dOf(m))+'"></label>';
     const ms = butAdmMonths(), past = ms.filter(m=>dOf(m) && dOf(m) <= todayK), next = ms.filter(m=>!past.includes(m)), soon = next.slice(0, 3), later = next.slice(3);
-    $('#butBody').innerHTML = '<div class="butsegs">' + (butGrps().length > 1 ? '<div class="exfmt"><button type="button" data-butgrp="sen" aria-pressed="'+(g === 'sen')+'">Seniors</button><button type="button" data-butgrp="int" aria-pressed="'+(g === 'int')+'">Internes</button></div>' : '')
+    const REQS_HTML = (reqs.length ? '<h4 class="asth">Demandes de modification</h4>'+reqs.map(x=>'<div class="butreq"><span><b>'+esc(dLabel(x.id))+'</b> · '+esc(butLbl(x.bk))+'</span><button type="button" class="primary" data-butok="'+esc(x.bk+'|'+x.id)+'">Autoriser</button></div>').join('') : '');
+    $('#butBody').innerHTML = (reqs.length ? '<div class="butreqs">'+REQS_HTML+'</div>' : '') + '<div class="butsegs">' + (butGrps().length > 1 ? '<div class="exfmt"><button type="button" data-butgrp="sen" aria-pressed="'+(g === 'sen')+'">Seniors</button><button type="button" data-butgrp="int" aria-pressed="'+(g === 'int')+'">Internes</button></div>' : '')
       + '<div class="exfmt"><button type="button" data-butkind="sem" aria-pressed="'+(butKind === 'sem')+'">Semaine</button><button type="button" data-butkind="ast" aria-pressed="'+(butKind === 'ast')+'">Astreinte</button></div></div>'
       + '<p class="hint" style="margin:8px 0 4px">Après la date butoir, les indispos du mois sont verrouillées.</p>'
       + (past.length ? '<details class="butmore" data-sec="butpast"'+(SEC_OPEN.has('butpast') ? ' open' : '')+'><summary>🔒 '+past.length+' mois déjà verrouillé'+(past.length > 1 ? 's' : '')+' <small>('+esc(past.map(m=>monthLbl(m).replace(/ \d{4}$/, '')).join(', '))+')</small></summary>'+past.map(rowB).join('')+'</details>' : '')
@@ -2014,11 +2015,14 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
       + '<details class="info"><summary>ⓘ Infos</summary><p class="hint">Vous gérez la date butoir '+gl+'. Après cette date, chacun ne peut plus modifier ses indisponibilités du mois, sauf si vous l’y autorisez. Mois par mois ; laissez vide pour ne pas fixer de date. « Mois affichés » : si « Mois en cours » est choisi, le nombre de mois s’applique. « Même date pour une période » : une même date butoir pour tous les mois de la période.</p></details>'
       + '<details class="butmore"><summary>Mois affichés</summary><div class="f"><label for="butVa">Du mois de</label><select id="butVa"><option value="">Mois en cours (automatique)</option>'+butAdmMonths().map(m=>'<option value="'+m+'"'+(butoir.vfrom === m ? ' selected' : '')+'>'+esc(monthLbl(m))+'</option>').join('')+'</select></div><div class="f"><label for="butVb">Au mois de</label><select id="butVb">'+butAdmMonths().map(m=>'<option value="'+m+'"'+(butoir.vto === m ? ' selected' : '')+'>'+esc(monthLbl(m))+'</option>').join('')+'</select></div><div class="f"><label for="butNm">Nombre de mois (si automatique)</label><select id="butNm">'+[...Array(12)].map((_,i)=>'<option value="'+(i+1)+'"'+(i+1 === nm ? ' selected' : '')+'>'+(i+1)+' mois</option>').join('')+'</select></div></details>'
       + '<details class="butmore"><summary>Même date pour une période</summary><div class="f"><label for="butPa">Du mois de</label><select id="butPa">'+butAdmMonths().map(m=>'<option value="'+m+'">'+esc(monthLbl(m))+'</option>').join('')+'</select></div><div class="f"><label for="butPb">Au mois de</label><select id="butPb">'+butAdmMonths().map((m,i,ar)=>'<option value="'+m+'"'+(i === ar.length-1 ? ' selected' : '')+'>'+esc(monthLbl(m))+'</option>').join('')+'</select></div><div class="f"><label for="butPd">Date (vide = retirer)</label><input type="date" id="butPd"></div><button type="button" class="primary" data-butper>Appliquer</button></details>'+'</details>'
-      + (reqs.length ? '<h4 class="asth">Demandes de modification</h4>'+reqs.map(x=>'<div class="butreq"><span><b>'+esc(dLabel(x.id))+'</b> · '+esc(butLbl(x.bk))+'</span><button type="button" class="primary" data-butok="'+esc(x.bk+'|'+x.id)+'">Autoriser</button></div>').join('') : '')
       + (unl.length ? '<details class="butmore" data-sec="butunl"'+(SEC_OPEN.has('butunl') ? ' open' : '')+'><summary>🔓 Modifications autorisées ('+unl.length+')</summary>'+unl.sort((x,y)=>{ const a = x.bk.split('|').pop(), b = y.bk.split('|').pop(); return a < b ? 1 : a > b ? -1 : 0; }).map(x=>'<div class="butreq"><span><b>'+esc(dLabel(x.id))+'</b> · '+esc(butLbl(x.bk))+'</span><button type="button" class="ghost" data-butlock="'+esc(x.bk+'|'+x.id)+'">Reverrouiller</button></div>').join('')+'</details>' : '');
     const nb = $('#butN'); if (nb) { nb.textContent = reqs.length || ''; nb.hidden = !reqs.length; }
     { const sb = $('#setBadge'); if (sb) { sb.textContent = reqs.length; sb.hidden = !reqs.length; sb.setAttribute('aria-label', reqs.length+' demande'+(reqs.length > 1 ? 's' : '')+' de modification'); } }
+    /* la notification mène à sa place : pastille sur « Suivi », et la date butoir s'ouvre sur les demandes */
+    setReqN = reqs.length; if (reqs.length && $('#butFold') && !butFoldSeen) { $('#butFold').open = true; butFoldSeen = true; }
+    try { if (typeof renderSetMenu === 'function') renderSetMenu(); } catch(e) {}
   }
+  let setReqN = 0, butFoldSeen = false;
   function setDays(id, patch, opts){
     /* motif d'absence : effacé avec la demi-journée libérée (sinon un ancien « Congés annuels » réapparaît plus tard) */
     const absP = {};
@@ -8308,7 +8312,7 @@ const PROTO = [
   function renderSetMenu(){
     const m = $('#setMenu'); if (!m) return;
     const rows = SET_GRPS.filter(g=>{ const w = $('#sg-'+g.id); return w && [...w.children].some(c=>c.tagName !== 'H2' && !c.hidden && getComputedStyle(c).display !== 'none' && (c.id !== 'impSlotR' || [...c.children].some(x=>!x.hidden && getComputedStyle(x).display !== 'none'))); });
-    const html = '<div class="setlist">'+rows.map(g=>'<button type="button" class="setrow" data-setgrp="'+g.id+'"><span class="setic" style="background:'+g.bg+'">'+g.ic+'</span><span class="settx">'+g.t+'<small>'+g.sub+'</small></span><span class="setch">›</span></button>').join('')+'</div>';
+    const html = '<div class="setlist">'+rows.map(g=>'<button type="button" class="setrow" data-setgrp="'+g.id+'"><span class="setic" style="background:'+g.bg+'">'+g.ic+'</span><span class="settx">'+g.t+(g.id === 'suivi' && setReqN ? ' <span class="badge red">'+setReqN+'</span>' : '')+'<small>'+(g.id === 'suivi' && setReqN ? '<b style="color:var(--red)">'+setReqN+' demande'+(setReqN > 1 ? 's' : '')+' de modification d’indispo à traiter</b> · ' : '')+g.sub+'</small></span><span class="setch">›</span></button>').join('')+'</div>';
     if (m.dataset.h !== html) { m.dataset.h = html; m.innerHTML = html; }
   }
   function showSetGrp(id){
