@@ -2419,7 +2419,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
         if (a && b && b <= a) return err('L’heure de fin doit être après l’heure de début.');
         if (en && en < d) return err('La date de fin de répétition doit être après la première date.');
         const who = me && doctors[me] ? dLabel(me) : '', by = (w.querySelector('#anBy') || {}).value || (x && x.by) || who;   /* qui a mis l'annonce (choisi dans « Mise par »), et qui l'a modifiée en dernier */
-        save(Object.assign({d, a: a || '', b: b || '', t, g, r, e: en || '', p: Number(w.querySelector('#anP').value) || 0, by}, x && who && who !== by ? {mod: who} : {}));
+        save(Object.assign({d, a: a || '', b: b || '', t, g, r, e: en || '', p: Number(w.querySelector('#anP').value) || 0, by}, x && x.by && who && who !== by ? {mod: who} : {}));
       }
     });
     setTimeout(()=>{ try { w.querySelector('#anT').focus(); } catch(e) {} }, 50);
