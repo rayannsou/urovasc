@@ -1900,7 +1900,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = '1428306b03';
+  const BUILD = '1fa3f084c0';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -3286,7 +3286,7 @@ const PROTO = [
   function aPourvoir(p, k, dow, part){
     if (isFerie(k)) return null;
     let v = vacWho(p.id, k, part); const inter = plGrp === 'interne', R = INT_RULES;
-    if (!inter && caseMoisOn(p.id, k, dow, part) && !(v && v.who.some(id=>!isIntId(id)))) return null;   /* ex. scanner RDC du mardi matin : Ostéo */
+    if (caseMoisOn(p.id, k, dow, part) && (inter || !(v && v.who.some(id=>!isIntId(id))))) return null;   /* seniors et internes */   /* ex. scanner RDC du mardi matin : Ostéo */
     if (v && !useTr && trEmpty(p.id, k, dow, part)) v = null;
     /* « pourvue » = quelqu’un a réellement été posté (ajustement enregistré) ; les noms issus de la trame seule ne comptent pas */
     if (v && !(overrides[k] && overrides[k][p.id+'_'+part])) v = Object.assign({}, v, {who: [], texte: /^ferm/i.test(v.texte || '') ? v.texte : ''});
