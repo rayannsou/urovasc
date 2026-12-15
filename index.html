@@ -1899,7 +1899,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'e33a19d49c';
+  const BUILD = '5cfe951632';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -8321,7 +8321,7 @@ const PROTO = [
   function renderSetMenu(){
     const m = $('#setMenu'); if (!m) return;
     const rows = SET_GRPS.filter(g=>{ const w = $('#sg-'+g.id); return w && [...w.children].some(c=>c.tagName !== 'H2' && !c.hidden && getComputedStyle(c).display !== 'none' && (c.id !== 'impSlotR' || [...c.children].some(x=>!x.hidden && getComputedStyle(x).display !== 'none'))); });
-    const html = '<div class="setlist">'+rows.map(g=>'<button type="button" class="setrow" data-setgrp="'+g.id+'"><span class="setic" style="background:'+g.bg+'">'+g.ic+'</span><span class="settx">'+g.t+(g.id === 'suivi' && setReqN ? ' <span class="badge red">'+setReqN+'</span>' : '')+'<small>'+(g.id === 'suivi' && setReqN ? '<b style="color:var(--red)">'+setReqN+' demande'+(setReqN > 1 ? 's' : '')+' de modification d’indispo à traiter</b> · ' : '')+g.sub+'</small></span><span class="setch">›</span></button>').join('')+'</div>';
+    const html = '<div class="setlist">'+rows.map(g=>'<button type="button" class="setrow" data-setgrp="'+g.id+'"><span class="setic" style="background:'+g.bg+'">'+g.ic+'</span><span class="settx">'+g.t+'<small>'+(g.id === 'suivi' && setReqN ? '<b style="color:var(--red)">🔴 '+setReqN+' demande'+(setReqN > 1 ? 's' : '')+' à traiter</b> · ' : '')+g.sub+'</small></span><span class="setch">›</span></button>').join('')+'</div>';
     if (m.dataset.h !== html) { m.dataset.h = html; m.innerHTML = html; }
   }
   function showSetGrp(id){
