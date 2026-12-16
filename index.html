@@ -1005,12 +1005,12 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
         <div class="subtabs" id="secSeg" role="group" aria-label="Vue secrétariat" hidden><button type="button" data-sec="plan" aria-pressed="true">📅 Planning</button><button type="button" data-sec="indis" aria-pressed="false">🚫 Indisponibilités</button></div>
         <div id="secWhoBar" hidden style="margin:0 0 8px"><select id="secWho" aria-label="Choisir un médecin" style="width:100%;min-height:44px"></select></div>
         <div class="subtabs" id="gGrpBar" role="group" aria-label="Afficher"><button type="button" data-ggrp="" aria-pressed="true">Tous</button><button type="button" data-ggrp="medecin" aria-pressed="false">🩺 Seniors</button><button type="button" data-ggrp="interne" aria-pressed="false">🎓 Internes</button></div>
-        <div id="gBand" class="gbands" hidden></div>
         <div id="gAlert" class="alert" hidden></div>
         <div id="gUnfAlert" class="alert unfal" hidden></div>
         <div id="gPoste" class="col">
           <div id="gAnn" class="card" hidden></div>
           <div id="trameWrap" class="tw"></div>
+          <div id="gBand" class="gbands" hidden></div>
           <div id="secIndis" class="card" hidden></div>
           <div id="gNotes" class="card" hidden></div>
           <details class="card gmore" id="gMore" hidden style="display:none"><summary>ℹ️ Légende · ✏️ Modifier une vacation</summary>
@@ -1404,7 +1404,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cz-cf{background:#5a4318;color:#ffe9c7}:root:not([data-theme=light]) .cz-reu{background:#3f3466;color:#e6dcff}}
 :root[data-theme=dark] .cz-cf{background:#5a4318;color:#ffe9c7}:root[data-theme=dark] .cz-reu{background:#3f3466;color:#e6dcff}
 .trsave{margin:8px 0 10px;padding:10px 12px;border:1px solid var(--line,#d9e0e3);border-radius:12px;background:var(--accent-soft,#eef3f1)}.trsave .astbtn.go{width:auto}
-.gbands{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.gband{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;margin:0;padding:12px 14px;border:0;border-radius:12px;background:var(--bc);color:#fff;text-align:left;font:inherit;font-size:16px;box-shadow:0 1px 3px rgba(0,0,0,.15)}.gband b{font-size:17px}.gband small{opacity:.92;font-size:14px}.gband i{margin-left:auto;font-style:normal;opacity:.85}.gbtools{display:flex;gap:6px;flex-wrap:wrap}.gbtools button{flex:1;min-height:40px;padding:6px 10px;font-size:14px}.cap.bkc{background:#E6F0FB;color:#1F4F86;border-color:#9DBDE3}
+.gbands{display:flex;flex-direction:column;gap:6px;margin:10px 0}.gband.auto{cursor:default}.gband{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;margin:0;padding:12px 14px;border:0;border-radius:12px;background:var(--bc);color:#fff;text-align:left;font:inherit;font-size:16px;box-shadow:0 1px 3px rgba(0,0,0,.15)}.gband b{font-size:17px}.gband small{opacity:.92;font-size:14px}.gband i{margin-left:auto;font-style:normal;opacity:.85}.gbtools{display:flex;gap:6px;flex-wrap:wrap}.gbtools button{flex:1;min-height:40px;padding:6px 10px;font-size:14px}.cap.bkc{background:#E6F0FB;color:#1F4F86;border-color:#9DBDE3}
 .unfal{border-color:#e0a23a}.unfal small{color:var(--muted)}
 .confminis{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.confmini{min-height:30px;padding:3px 10px;border-radius:999px;border:1px solid #3E8F63;background:#E4F4EA;color:#1E7B4B;font-weight:700;font-size:12.5px}.confmini small{font-weight:500;opacity:.8}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .confmini{background:#173325;color:#7FD6A3}}:root[data-theme=dark] .confmini{background:#173325;color:#7FD6A3}
@@ -1902,7 +1902,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'dd2dfc9bc1';
+  const BUILD = '2a8be54273';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -2382,7 +2382,22 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   let bands = {}, bkups = {};
   const BAND_COL = [['bleu','#1F5FA8'],['violet','#6B3FA0'],['orange','#B4530F'],['rouge','#B42318'],['vert','#1E7B4F'],['gris','#4A5565']];
   const bandCol = c => (BAND_COL.find(x=>x[0] === c) || BAND_COL[0])[1];
-  const bandList = (a, b) => Object.keys(bands).map(id=>Object.assign({id}, bands[id])).filter(x=>x && x.t && x.d && (x.e || x.d) >= a && x.d <= b).sort((x,y)=>String(x.d).localeCompare(String(y.d)) || x.t.localeCompare(y.t));
+  /* vacances scolaires zone A (Bordeaux) : automatiques ; dates officielles 2026-2027, années suivantes lues sur data.education.gouv.fr */
+  const VAC_A0 = [['Toussaint','2026-10-17','2026-11-01'],['Noël','2026-12-19','2027-01-03'],['Hiver','2027-02-13','2027-02-28'],['Printemps','2027-04-10','2027-04-25'],['Pont de l’Ascension','2027-05-06','2027-05-09'],['Été','2027-07-03','2027-09-01']];
+  let vacA = (()=>{ try { const v = JSON.parse(localStorage.getItem('planning-vacA') || 'null'); if (v && Array.isArray(v.l) && v.l.length) return v.l; } catch(e) {} return VAC_A0; })();
+  (async ()=>{ try {
+    let ts = 0; try { ts = (JSON.parse(localStorage.getItem('planning-vacA') || 'null') || {}).ts || 0; } catch(e) {}
+    if (Date.now() - ts < 7*86400000) return;
+    const r = await fetch('https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records?where=location%3D%22Bordeaux%22&limit=100'); if (!r.ok) return;
+    const j = await r.json(), pk = iso => { const p2 = new Intl.DateTimeFormat('fr-CA', {timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'}).formatToParts(new Date(iso)), g = t => p2.find(x=>x.type === t).value; return g('year')+'-'+g('month')+'-'+g('day'); };
+    const seen = {}, l = [];
+    (j.results || []).forEach(x=>{ if (!x.start_date || !x.end_date || /enseignant/i.test(x.population || '')) return; const d = pk(x.start_date), e = key(addDays(parse(pk(x.end_date)), -1)); if (e < d) return;
+      const nm = String(x.description || 'Vacances').replace(/^Vacances (de la |de |d’|d')?/i, '').replace(/^./, c=>c.toUpperCase()); if (/rentr/i.test(nm)) return; const k2 = d+'|'+e; if (seen[k2]) return; seen[k2] = 1; l.push([nm, d, e]); });
+    VAC_A0.forEach(v=>{ if (!l.some(x=>x[1] === v[1])) l.push(v); });
+    if (l.length) { vacA = l.sort((a,b)=>a[1].localeCompare(b[1])); localStorage.setItem('planning-vacA', JSON.stringify({ts: Date.now(), l: vacA})); try { renderBand(); } catch(e) {} }
+  } catch(e) {} })();
+  const vacBands = () => { const o = {}; vacA.forEach(v=>{ o['vs-'+v[1]] = {t: 'Vacances scolaires · '+v[0]+' (zone A)', d: v[1], e: v[2], c: 'vert', auto: 1}; }); return o; };
+  const bandList = (a, b) => { const all = Object.assign({}, vacBands(), bands); return Object.keys(all).map(id=>Object.assign({id}, all[id])).filter(x=>x && x.t && x.d && (x.e || x.d) >= a && x.d <= b).sort((x,y)=>String(x.d).localeCompare(String(y.d)) || x.t.localeCompare(y.t)); };
   const bandDates = x => { const d1 = parse(x.d), e = x.e && x.e !== x.d ? parse(x.e) : null; return e ? 'du '+fmtDM.format(d1)+' au '+fmtDM.format(e) : fmtShort.format(d1); };
   const bandAdm = () => isRim() && !window.SEC && canWrite;
   function renderBand(){
@@ -2391,7 +2406,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
     if (typeof planMonthOn === 'function' && planMonthOn()) { const m0 = secMonth || new Date(weekStart.getFullYear(), weekStart.getMonth(), 1); a = key(new Date(m0.getFullYear(), m0.getMonth(), 1)); b = key(new Date(m0.getFullYear(), m0.getMonth()+1, 0)); }
     else { a = key(weekStart); b = key(addDays(weekStart, 5)); }
     const l = bandList(a, b), adm = bandAdm();
-    let h = l.map(x=>'<'+(adm ? 'button type="button" data-bandedit="'+esc(x.id)+'"' : 'div')+' class="gband" style="--bc:'+bandCol(x.c)+'"><b>📌 '+esc(x.t)+'</b><small>'+esc(bandDates(x))+'</small>'+(adm ? '<i aria-hidden="true">✎</i>' : '')+'</'+(adm ? 'button' : 'div')+'>').join('');
+    let h = l.map(x=>{ const ed = adm && !x.auto; return '<'+(ed ? 'button type="button" data-bandedit="'+esc(x.id)+'"' : 'div')+' class="gband'+(x.auto ? ' auto' : '')+'" style="--bc:'+bandCol(x.c)+'"><b>'+(x.auto ? '🏖 ' : '📌 ')+esc(x.t)+'</b><small>'+esc(bandDates(x))+'</small>'+(ed ? '<i aria-hidden="true">✎</i>' : '')+'</'+(ed ? 'button' : 'div')+'>'; }).join('');
     if (adm) h += '<div class="gbtools"><button type="button" class="ghost" data-bandadd="1">＋ Bandeau</button><button type="button" class="ghost" data-closedm="1">🔒 Vacations fermées du mois</button></div>';
     box.innerHTML = h; box.hidden = !h;
   }
@@ -6251,7 +6266,7 @@ const PROTO = [
       });
       h += '</tr>';
     });
-    const wk = keys.map((d,i)=>PARTS.map(part=>i === 5 && part === 'AM' ? {} : absAt(key(d), part)));
+    const wk = keys.map((d,i)=>PARTS.map(part=>{ if (i === 5 && part === 'AM') return {}; const g = Object.assign({}, absAt(key(d), part)), ol = offList(i, key(d), part).filter(id=>doctors[id]); if (ol.length) { const cur = (g.Off || []).slice(); ol.forEach(id=>{ if (!cur.includes(id)) cur.push(id); }); g.Off = cur; } return g; }));
     ABS_CATS.forEach(c=>{
       if (!wk.some(r=>r.some(g=>g[c]))) return;
       h += '<tr class="absrow"><th class="who" scope="row">'+esc(c)+'</th>' + keys.map((d,i)=>PARTS.map((part,pi)=>{
@@ -6261,12 +6276,12 @@ const PROTO = [
         return '<td class="v'+(part === 'AM' || i === 5 ? ' end' : '')+'">'+l.filter(vis).map(id=>admR ? '<button type="button" class="ch off offrm" data-absrm="'+esc(id)+'|'+key(d)+'|'+part+'" title="Toucher pour retirer">'+esc(dLabel(id))+' ✕</button>' : '<span class="ch off">'+esc(dLabel(id))+'</span>').join('')+'</td>';
       }).join('')).join('') + '</tr>';
     });
-    h += ('<tr><th class="who" scope="row">OFF</th>' + keys.map((d,i)=>PARTS.map(part=>{
-      if (i === 5 && part === 'AM') return '';
-      const l = offList(i, key(d), part);
-      const adm = isRim() && !window.SEC && canWrite;
-      return '<td class="v'+(part === 'AM' || i === 5 ? ' end' : '')+(adm ? ' offadd' : '')+'"'+(adm ? ' data-offadd="'+key(d)+'|'+part+'" role="button" tabindex="0" title="Toucher pour mettre quelqu’un en Off / congés"' : '')+'>'+l.filter(vis).map(id=>'<span class="ch off">'+esc(dLabel(id))+'</span>').join('')+(adm ? '<span class="offplus" aria-hidden="true">＋</span>' : '')+'</td>';
-    }).join('')).join('') + '</tr>') + '</tbody></table>';
+    { const adm = isRim() && !window.SEC && canWrite;
+      if (adm) h += '<tr><th class="who" scope="row">＋ Absence</th>' + keys.map((d,i)=>PARTS.map(part=>{
+        if (i === 5 && part === 'AM') return '';
+        return '<td class="v'+(part === 'AM' || i === 5 ? ' end' : '')+' offadd" data-offadd="'+key(d)+'|'+part+'" role="button" tabindex="0" title="Toucher pour mettre quelqu’un en Off / congés"><span class="offplus" aria-hidden="true">＋</span></td>';
+      }).join('')).join('') + '</tr>'; }
+    h += '</tbody></table>';
     wrap.innerHTML = h;
     /* jours fériés : colonne grisée (2 cellules par jour, 1 le samedi) */
     { const fcol = []; keys.forEach((d,i)=>{ const n = i === 5 ? 1 : 2; for (let q = 0; q < n; q++) fcol.push(isFerie(key(d))); });
