@@ -1005,10 +1005,10 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
         <div class="subtabs" id="secSeg" role="group" aria-label="Vue secrétariat" hidden><button type="button" data-sec="plan" aria-pressed="true">📅 Planning</button><button type="button" data-sec="indis" aria-pressed="false">🚫 Indisponibilités</button></div>
         <div id="secWhoBar" hidden style="margin:0 0 8px"><select id="secWho" aria-label="Choisir un médecin" style="width:100%;min-height:44px"></select></div>
         <div class="subtabs" id="gGrpBar" role="group" aria-label="Afficher"><button type="button" data-ggrp="" aria-pressed="true">Tous</button><button type="button" data-ggrp="medecin" aria-pressed="false">🩺 Seniors</button><button type="button" data-ggrp="interne" aria-pressed="false">🎓 Internes</button></div>
+        <div id="gBand" class="gbands" hidden></div>
         <div id="gAlert" class="alert" hidden></div>
         <div id="gUnfAlert" class="alert unfal" hidden></div>
         <div id="gPoste" class="col">
-          <div id="gBand" class="gbands" hidden></div>
           <div id="gAnn" class="card" hidden></div>
           <div id="trameWrap" class="tw"></div>
           <div id="secIndis" class="card" hidden></div>
@@ -1902,7 +1902,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = '02f40b95a8';
+  const BUILD = 'dd2dfc9bc1';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
