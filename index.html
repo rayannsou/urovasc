@@ -1902,7 +1902,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = 'f2cfcd4490';
+  const BUILD = '02f40b95a8';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -1962,6 +1962,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   const butBk = (kind, m) => kind+'|'+m;
   function butLocked(id, k, kind){
     if (id !== me || typeof k !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return false;
+    if (!window.SEC && (isRim() || isButAdmin())) return false;   /* administrateurs : jamais bloqués par la date butoir, pas de demande à faire */
     kind = kind || butKindNow();
     const m = k.slice(0,7), dl = butDl(id, kind, m);
     return !!dl && key(new Date()) >= dl && !(butoir.unlock[butBk(kind,m)] || []).includes(id);
