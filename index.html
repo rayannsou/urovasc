@@ -1009,8 +1009,8 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
         <div id="gUnfAlert" class="alert unfal" hidden></div>
         <div id="gPoste" class="col">
           <div id="gAnn" class="card" hidden></div>
-          <div id="trameWrap" class="tw"></div>
           <div id="gBand" class="gbands" hidden></div>
+          <div id="trameWrap" class="tw"></div>
           <div id="secIndis" class="card" hidden></div>
           <div id="gNotes" class="card" hidden></div>
           <details class="card gmore" id="gMore" hidden style="display:none"><summary>ℹ️ Légende · ✏️ Modifier une vacation</summary>
@@ -1404,7 +1404,7 @@ button{transition:transform .08s ease,background-color .15s,border-color .15s}bu
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cz-cf{background:#5a4318;color:#ffe9c7}:root:not([data-theme=light]) .cz-reu{background:#3f3466;color:#e6dcff}}
 :root[data-theme=dark] .cz-cf{background:#5a4318;color:#ffe9c7}:root[data-theme=dark] .cz-reu{background:#3f3466;color:#e6dcff}
 .trsave{margin:8px 0 10px;padding:10px 12px;border:1px solid var(--line,#d9e0e3);border-radius:12px;background:var(--accent-soft,#eef3f1)}.trsave .astbtn.go{width:auto}
-.gbands{display:flex;flex-direction:column;gap:6px;margin:10px 0}.gband.auto{cursor:default}.gband{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;margin:0;padding:12px 14px;border:0;border-radius:12px;background:var(--bc);color:#fff;text-align:left;font:inherit;font-size:16px;box-shadow:0 1px 3px rgba(0,0,0,.15)}.gband b{font-size:17px}.gband small{opacity:.92;font-size:14px}.gband i{margin-left:auto;font-style:normal;opacity:.85}.gbtools{display:flex;gap:6px;flex-wrap:wrap}.gbtools button{flex:1;min-height:40px;padding:6px 10px;font-size:14px}.cap.bkc{background:#E6F0FB;color:#1F4F86;border-color:#9DBDE3}
+.gbands{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px}.gband.auto{cursor:default}.gband{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;margin:0;padding:6px 12px;border:0;border-radius:10px;background:var(--bc);color:#fff;text-align:left;font:inherit;font-size:14px;min-height:0;gap:8px}.gband b{font-size:14px}.gband small{opacity:.92;font-size:12px}.gband i{margin-left:auto;font-style:normal;opacity:.85}.gbtools{display:flex;gap:6px;flex-wrap:wrap}.gbtools button{flex:1;min-height:34px;padding:4px 10px;font-size:13px}.cap.bkc{background:#E6F0FB;color:#1F4F86;border-color:#9DBDE3}
 .unfal{border-color:#e0a23a}.unfal small{color:var(--muted)}
 .confminis{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.confmini{min-height:30px;padding:3px 10px;border-radius:999px;border:1px solid #3E8F63;background:#E4F4EA;color:#1E7B4B;font-weight:700;font-size:12.5px}.confmini small{font-weight:500;opacity:.8}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .confmini{background:#173325;color:#7FD6A3}}:root[data-theme=dark] .confmini{background:#173325;color:#7FD6A3}
@@ -1902,7 +1902,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = '2a8be54273';
+  const BUILD = 'a6220983c8';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
