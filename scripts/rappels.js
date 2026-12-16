@@ -1,7 +1,7 @@
 'use strict';
 /* Rappels push SANS forfait Blaze : lancé toutes les ~15 min par GitHub Actions (gratuit). */
 const admin = require('firebase-admin');
-const {annDue, dueFor, neededDates, chgDates, snapshotFor, changeMessage} = require('../functions/plan');
+const {rapDue, bkDue, annDue, dueFor, neededDates, chgDates, snapshotFor, changeMessage} = require('../functions/plan');
 /* un service = une base Firebase (uro-vasculaire, ostéo) : mêmes règles, données séparées */
 async function run(saJson, name, link, title, pfx) {
   const app = admin.initializeApp({credential: admin.credential.cert(JSON.parse(saJson))}, name);
@@ -35,6 +35,7 @@ async function run(saJson, name, link, title, pfx) {
   await Promise.all(chgDates(now.date).filter(d => !cov[d]).map(async d => { const s = await fs.doc('ajustements/' + d).get(); if (s.exists) cov[d] = s.data(); }));
   const chgData = Object.assign({}, data, {overrides: cov});
   const anSnap = await fs.doc('meta/annonces').get(), annItems = anSnap.exists && anSnap.data().items || {};
+  const bkSnap = await fs.doc('meta/backups').get(), bkItems = bkSnap.exists && bkSnap.data().items || {};
   let n = 0;
   for (const u of users) {
     const v = u.data(); if (!v.token) continue;
@@ -50,7 +51,7 @@ async function run(saJson, name, link, title, pfx) {
       }
     }
     const docSnap = await fs.doc('medecins/' + u.id).get();
-    for (const m of dueFor(data, u.id, v, now).concat(annDue(annItems, docSnap.exists ? docSnap.data() : {}, u.id, v, now))) {
+    for (const m of dueFor(data, u.id, v, now).concat(annDue(annItems, docSnap.exists ? docSnap.data() : {}, u.id, v, now), rapDue(docSnap.exists ? docSnap.data() : {}, v, now), bkDue(bkItems, data, u.id, v, now))) {
       try {
         await app.messaging().send({token: v.token, notification: {title: m.title, body: m.body}, webpush: {fcmOptions: {link: link}}});
         await u.ref.set({sent: {[m.key]: Date.now()}}, {merge: true}); n++;

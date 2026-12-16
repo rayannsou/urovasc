@@ -79,6 +79,29 @@ function annDue(items, doc, id, user, now) {
   });
   return out;
 }
+/* rappels personnels (medecins/<id>.rap) : le jour J, à l'heure choisie (7h30 sans heure) */
+function rapDue(doc, user, now) {
+  const out = [], sent = user.sent || {}, nm = minutes(now.hm), rap = (doc && doc.rap) || {};
+  Object.keys(rap).forEach(rid => {
+    const x = rap[rid]; if (!x || !x.t || !annOnDay(x, now.date)) return;
+    const at = minutes(x.a || '07:30'); if (!(nm >= at && nm < at + 120)) return;
+    const key = 'rap:' + rid + ':' + now.date; if (sent[key]) return;
+    out.push({key, title: '🔔 Rappel', body: x.t + (x.a ? ' · ' + x.a.replace(':', 'h') : '')});
+  });
+  return out;
+}
+/* back-up (meta/backups) : le jour J vers 7h30 */
+function bkDue(items, data, id, user, now) {
+  const out = [], sent = user.sent || {}, nm = minutes(now.hm), at = minutes('07:30');
+  if (!(nm >= at && nm < at + 120)) return out;
+  Object.keys(items || {}).forEach(bid => {
+    const x = items[bid]; if (!x || x.w !== id || x.d !== now.date) return;
+    const key = 'bk:' + bid; if (sent[key]) return;
+    const p = ((data.trame && data.trame.postes) || []).find(q => q.id === x.p);
+    out.push({key, title: '🛟 Vous êtes en back-up aujourd’hui', body: (p ? p.label : x.p) + (x.pt === 'AM' ? ' (après-midi)' : ' (matin)') + (x.by ? ' · demandé par ' + x.by : '')});
+  });
+  return out;
+}
 /* dates dont les ajustements sont nécessaires pour un jour donné */
 const neededDates = today => [addDays(today, 1), addDays(today, 7)];
 /* ---- changements de planning : photographie des 14 prochains jours, comparée à la précédente ---- */
@@ -103,4 +126,4 @@ function changeMessage(prev, cur, today) {
   const more = added.length + removed.length - lines.length;
   return {title: '⚠️ Modification de votre planning', body: lines.join('\n') + (more > 0 ? '\n… et ' + more + ' autre' + (more > 1 ? 's' : '') : '')};
 }
-module.exports = {annDue, annOnDay, whoAt, postsOf, onAstreinte, dueFor, neededDates, addDays, dowOf, frDate, chgDates, slotKeys, snapshotFor, changeMessage};
+module.exports = {rapDue, bkDue, annDue, annOnDay, whoAt, postsOf, onAstreinte, dueFor, neededDates, addDays, dowOf, frDate, chgDates, slotKeys, snapshotFor, changeMessage};
