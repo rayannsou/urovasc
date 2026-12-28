@@ -1902,7 +1902,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = '63be6f9ce5';
+  const BUILD = 'de3fbd0869';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -5660,6 +5660,8 @@ const PROTO = [
       (Array.isArray(c.who) ? c.who : []).forEach(id=>normal.add(id)); (Array.isArray(c.rot) ? c.rot : []).forEach(id=>normal.add(id));
       const mw = c.texte ? mentionWho(c.texte) : null; if (mw) mw.forEach(id=>normal.add(id)); });
     sortedDocs().forEach(d=>{ if (normal.has(d.id) && !busy.has(d.id) && !dayInfo(d, dk)[part] && !out.includes(d.id)) out.push(d.id); });
+    /* internes : dès qu'un interne est posté sur cette demi-journée (planning fait), ceux qui ne sont postés nulle part et sans absence sont Off */
+    if ([...busy].some(id=>isIntId(id))) sortedDocs().forEach(d=>{ if (isIntId(d.id) && !busy.has(d.id) && !dayInfo(d, dk)[part] && !out.includes(d.id)) out.push(d.id); });
     return out;
   }
   const PART_TXT = {M:'matin', AM:'après-midi'};
