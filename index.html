@@ -1902,7 +1902,7 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
   (function(){ const bar = ()=>{ let b = document.getElementById('offbar'); const off = !navigator.onLine; if (!off) { if (b) b.remove(); return; } if (b) return; b = document.createElement('div'); b.id = 'offbar'; b.className = 'offbar'; b.setAttribute('role', 'status'); b.textContent = '📴 Hors ligne : dernier planning enregistré sur cet appareil. Les modifications reprendront au retour du réseau.'; document.body.appendChild(b); };
     window.addEventListener('offline', bar); window.addEventListener('online', bar); setTimeout(bar, 500); })();
   /* nouvelle version : on compare l'identifiant de version de la page en ligne à celui chargé */
-  const BUILD = '017df23f79';
+  const BUILD = 'f5261749d7';
   let updShown = false, pageSig = null;
   async function checkUpdate(){
     if (updShown || !/^[0-9a-f]{8,}$/.test(BUILD) || !navigator.onLine) return;
@@ -2456,14 +2456,14 @@ table.mct{width:100%;border-collapse:collapse;font-size:13.5px}table.mct th{text
         Object.keys(g).forEach(c=>{ if (/cong/i.test(c)) (g[c] || []).forEach(id=>{ if (doctors[id]) cg[id] = (cg[id] || 0) + 1; }); }); }); }
     const ppl = sortedDocs().filter(d=>offCntGrp === 'int' ? isIntId(d.id) : !isIntId(d.id)).map(d=>({d, n: cnt[d.id] || 0, c: cg[d.id] || 0})).filter(x=>offCntGrp !== 'int' || x.n || x.c || true).sort((a,b)=>b.n - a.n || a.d.label.localeCompare(b.d.label, 'fr'));
     const mx = Math.max(1, ...ppl.map(x=>x.n)), j2 = n=>(n/2).toLocaleString('fr-FR')+' j', mTxt = wk ? 'Semaine du '+fmtDM.format(m0)+' au '+fmtDM.format(addDays(m0, 4)) : new Intl.DateTimeFormat('fr-FR', {month: 'long', year: 'numeric'}).format(m0);
-    const rows = ppl.map(x=>'<div style="display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#dde)"><b>'+esc(x.d.label)+'</b><span style="display:block;height:10px;border-radius:5px;background:var(--accent,#2f7a55);opacity:.85;width:'+Math.round(x.n/mx*100)+'%;min-width:'+(x.n ? 4 : 0)+'px"></span><span style="font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap"><b>'+x.n+'</b> <small>½ j ('+j2(x.n)+')</small>'+(x.c ? '<br><small>+ '+x.c+' ½ j de congés</small>' : '')+'</span></div>').join('');
+    const rows = ppl.map(x=>'<div style="display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#dde)"><b>'+esc(x.d.label)+'</b><span style="display:block;height:10px;border-radius:5px;background:var(--accent,#2f7a55);opacity:.85;width:'+Math.round(x.n/mx*100)+'%;min-width:'+(x.n ? 4 : 0)+'px"></span><span style="font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap"><b>'+x.n+'</b> <small>½ j ('+j2(x.n)+')</small>'+'</span></div>').join('');
     let w = document.getElementById('ocOv'); if (w) w.remove();
     w = document.createElement('div'); w.id = 'ocOv'; w.className = 'codeov'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
     w.innerHTML = '<div class="codebox annf" style="max-height:85vh;overflow:auto"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><button type="button" class="ghost" data-ocm="-1" aria-label="Précédent">‹</button><b style="text-align:center">📊 Off par personne<br><small>'+esc(mTxt.replace(/^./, c=>c.toUpperCase()))+'</small></b><button type="button" class="ghost" data-ocm="1" aria-label="Suivant">›</button></div>'
       + '<div class="astpair" style="margin:10px 0 0"><button type="button" class="astbtn" data-ocw="week" aria-pressed="'+wk+'">Semaine</button><button type="button" class="astbtn" data-ocw="month" aria-pressed="'+(!wk)+'">Mois</button></div>'
       + '<div class="astpair" style="margin:10px 0"><button type="button" class="astbtn" data-ocg="int" aria-pressed="'+(offCntGrp === 'int')+'">🎓 Internes</button><button type="button" class="astbtn" data-ocg="sen" aria-pressed="'+(offCntGrp !== 'int')+'">🩺 Seniors</button></div>'
       + (rows || '<p class="hint">Personne.</p>')
-      + '<p class="hint"><small>Demi-journées Off du lundi au vendredi : Off posés + personnes non postées (comme la ligne Off du planning). Les congés sont comptés à part.</small></p><div class="asb"><button type="button" class="primary" data-ocno>Fermer</button></div></div>';
+      + '<p class="hint"><small>Demi-journées où la personne n’est postée nulle part, du lundi au vendredi. Les congés, repos de garde, cours, formations… ne comptent pas comme Off.</small></p><div class="asb"><button type="button" class="primary" data-ocno>Fermer</button></div></div>';
     document.body.appendChild(w);
     w.addEventListener('click', e=>{
       if (e.target === w || e.target.closest('[data-ocno]')) { w.remove(); return; }
